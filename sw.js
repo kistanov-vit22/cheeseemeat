@@ -2,7 +2,7 @@
 // При изменении файлов сайта поднимите номер версии, чтобы клиенты получили обновление.
 var VERSION = 'v26-catalog';
 var CACHE = 'cheese-' + VERSION;
-var FILES = ['./', 'index.html', 'styles.css?v=3', 'tiles.css?v=5', 'welcome.css?v=2', 'config.js?v=8', 'demo-data.js?v=15', 'app.js?v=10', 'checkout.js?v=5', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+var FILES = ['./', 'index.html', 'styles.css?v=3', 'tiles.css?v=6', 'welcome.css?v=2', 'config.js?v=8', 'demo-data.js?v=15', 'app.js?v=10', 'checkout.js?v=5', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
