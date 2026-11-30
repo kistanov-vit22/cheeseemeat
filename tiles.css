@@ -55,3 +55,11 @@ body { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 .tab__n { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-style: normal; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 .cartbar { bottom: calc(68px + env(safe-area-inset-bottom)); }
 .toast { bottom: calc(140px + env(safe-area-inset-bottom)); }
+
+
+/* v18: фото товаров показываем целиком, без обрезки */
+.card:not(.tile) .card__img:has(img) { background: #fff; }
+.card:not(.tile) .card__img img { object-fit: contain; }
+.hero-img { aspect-ratio: 1 / 1; max-height: 55vh; }
+.hero-img:has(img) { background: #fff; }
+.hero-img img { object-fit: contain; }
