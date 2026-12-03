@@ -532,6 +532,10 @@ window.DEMO_DATA = {
   { id: 'pv30', category: 'Паштеты и намазки', name: 'Намазка «Namazka» с хреном и чесноком (Брестский мясокомбинат)', description: 'Цену проверим по ценнику', price: 0, weight: 'XXXXX', emoji: '🍞', image: 'img/products/v5-namazka-hren-chesnok.webp', available: false },
   { id: 'pv31', category: 'Паштеты и намазки', name: 'Намазка «Namazka» с грибами (Брестский мясокомбинат)', description: '', price: 200, weight: 'XXXXX', emoji: '🍞', image: 'img/products/v5-namazka-griby.webp', available: true },
   { id: 'pv32', category: 'Паштеты и намазки', name: 'Намазка «Namazka» сливочно-чесночная (Брестский мясокомбинат)', description: '', price: 200, weight: 'XXXXX', emoji: '🍞', image: 'img/products/v5-namazka-slivochno-chesnochnaya.webp', available: true },
+  { id: 'pv33', category: 'Паштеты и намазки', name: 'Паштет «ДИВО» Домашний с говяжьей печенью и черносливом', description: '', price: 135, weight: 'XXXXX', emoji: '🥫', image: 'img/products/v5-pashtet-divo-pechen-chernosliv.webp', available: true },
+  { id: 'pv34', category: 'Паштеты и намазки', name: 'Паштет «ДИВО» Домашний с куриной печенью и грибами', description: '', price: 135, weight: 'XXXXX', emoji: '🥫', image: 'img/products/v5-pashtet-divo-kurinaya-pechen-griby.webp', available: true },
+  { id: 'pv35', category: 'Паштеты и намазки', name: 'Паштет «ДИВО» Фуа-гра с утиной печенью', description: '', price: 135, weight: 'XXXXX', emoji: '🥫', image: 'img/products/v5-pashtet-divo-fua-gra.webp', available: true },
+  { id: 'pv36', category: 'Паштеты и намазки', name: 'Паштет «ДИВО» Домашний с куриной печенью и сливками', description: '', price: 135, weight: 'XXXXX', emoji: '🥫', image: 'img/products/v5-pashtet-divo-kurinaya-pechen-slivki.webp', available: true },
   ],
   zones: [
     { id: 'z1', name: 'Центр', price: 0, freeFrom: 0, minOrder: 600, eta: '45–60 мин' },
