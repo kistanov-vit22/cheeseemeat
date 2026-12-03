@@ -253,7 +253,7 @@ window.DEMO_DATA = {
     { id: 'p176', category: 'Крупа', name: 'Крупа гречневая «Алтайское» Гудвилл (варочные пакеты)', description: '', price: 80, weight: 'XXXXX', emoji: '🌾', image: '', available: true },
     { id: 'p177', category: 'Крупа', name: 'Рис краснодарский «Алтайское» Гудвилл (варочные пакеты)', description: '', price: 110, weight: 'XXXXX', emoji: '🌾', image: '', available: true },
     { id: 'p178', category: 'Крупа', name: 'Рис длиннозёрный «Алтайское» Гудвилл (варочные пакеты)', description: '', price: 110, weight: 'XXXXX', emoji: '🌾', image: '', available: true },
-    { id: 'p179', category: 'Крупа', name: 'Полба дроблёная «Makfa» (варочные пакеты)', description: '', price: 80, weight: 'XXXXX', emoji: '🌾', image: '', available: true },
+    { id: 'p179', category: 'Крупа', name: 'Полба дроблёная «Makfa» (варочные пакеты)', description: '', price: 80, weight: 'XXXXX', emoji: '🌾', image: 'img/products/v2-polba-makfa.webp', available: true },
     { id: 'p180', category: 'Крупа', name: 'Крупа гречневая «Алтайское» Гудвилл', description: '', price: 110, weight: 'XXXXX', emoji: '🌾', image: '', available: true },
     { id: 'p181', category: 'Крупа', name: 'Горох колотый «Алтайское»', description: 'Цену проверим по ценнику', price: 95, weight: 'XXXXX', emoji: '🌾', image: '', available: true },
     { id: 'p182', category: 'Крупа', name: 'Крупа перловая «Алтайское»', description: '', price: 95, weight: 'XXXXX', emoji: '🌾', image: '', available: true },
