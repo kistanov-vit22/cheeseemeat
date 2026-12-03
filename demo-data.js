@@ -536,6 +536,7 @@ window.DEMO_DATA = {
   { id: 'pv34', category: 'Паштеты и намазки', name: 'Паштет «ДИВО» Домашний с куриной печенью и грибами', description: '', price: 135, weight: 'XXXXX', emoji: '🥫', image: 'img/products/v5-pashtet-divo-kurinaya-pechen-griby.webp', available: true },
   { id: 'pv35', category: 'Паштеты и намазки', name: 'Паштет «ДИВО» Фуа-гра с утиной печенью', description: '', price: 135, weight: 'XXXXX', emoji: '🥫', image: 'img/products/v5-pashtet-divo-fua-gra.webp', available: true },
   { id: 'pv36', category: 'Паштеты и намазки', name: 'Паштет «ДИВО» Домашний с куриной печенью и сливками', description: '', price: 135, weight: 'XXXXX', emoji: '🥫', image: 'img/products/v5-pashtet-divo-kurinaya-pechen-slivki.webp', available: true },
+  { id: 'pv37', category: 'Паштеты и намазки', name: 'Паштет печёночный «Гусь» «Батькин резерв»', description: 'Цену проверим по ценнику', price: 0, weight: '200 г', emoji: '🥫', image: 'img/products/v5-pashtet-batkin-rezerv-gus.webp', available: false },
   ],
   zones: [
     { id: 'z1', name: 'Центр', price: 0, freeFrom: 0, minOrder: 600, eta: '45–60 мин' },
