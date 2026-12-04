@@ -454,7 +454,7 @@ window.DEMO_DATA = {
     { id: 'p389', category: 'Копчёные деликатесы', name: 'Брезаола «Гродненский мясокомбинат»', description: 'Цена за штуку. Цену уточняем', price: 0, weight: 'XXXXX', emoji: '🍖', image: 'img/products/brezaola-grodno.jpg', available: false },
     { id: 'p390', category: 'Копчёные деликатесы', name: 'Язык свиной «Фирменный» Волков', description: 'Цена за 1 кг, вес уточним при сборке', price: 1600, weight: '1 кг', emoji: '🍖', image: '', available: true },
     { id: 'p391', category: 'Ливерные колбасы', name: 'Колбаса ливерная «Фирменная» Саянский мясокомбинат', description: 'Цена за штуку. Цену уточняем', price: 0, weight: 'XXXXX', emoji: '🍖', image: '', available: false },
-    { id: 'p392', category: 'Паштеты и намазки', name: 'Хлеб печёночный «Микоян»', description: 'Цена за штуку', price: 150, weight: 'XXXXX', emoji: '🍖', image: '', available: true },
+    { id: 'p392', category: 'Ливерные колбасы', name: 'Хлеб печёночный «Микоян»', description: 'Цена за штуку', price: 150, weight: 'XXXXX', emoji: '🍖', image: '', available: true },
     { id: 'p393', category: 'Варёные колбасы', name: 'Колбаса «Докторская» Искра', description: 'Цена за штуку', price: 450, weight: 'XXXXX', emoji: '🌭', image: 'img/products/iskra-yarkaya.jpg', available: true },
     { id: 'p394', category: 'СК и СВ колбасы', name: 'Сервелат «Таллинский» Микоян', description: 'Цена за штуку', price: 260, weight: 'XXXXX', emoji: '🥓', image: 'img/products/tallinskiy.jpg', available: true },
     { id: 'p395', category: 'СК и СВ колбасы', name: 'Сервелат «Белорусский»', description: 'Цена за 1 кг, вес уточним при сборке', price: 950, weight: '1 кг', emoji: '🥓', image: '', available: true },
