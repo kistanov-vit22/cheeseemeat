@@ -277,7 +277,7 @@ window.DEMO_DATA = {
     { id: 'p201', category: 'Снеки и семечки', name: 'Снеки «Mini Free» Onion Rings со вкусом соус ранч', description: '', price: 40, weight: 'XXXXX', emoji: '🥔', image: 'img/products/v9-minifree-kolca-ranch.webp', available: true },
     { id: 'p202', category: 'Снеки и семечки', name: 'Снеки «Mini Free» со вкусом кимчи', description: '', price: 40, weight: 'XXXXX', emoji: '🥔', image: 'img/products/v9-minifree-kimchi.webp', available: true },
     { id: 'p203', category: 'Снеки и семечки', name: 'Чипсоны «Бекон» 40 г', description: '', price: 40, weight: '40 г', emoji: '🥔', image: 'img/products/v9-chipsony-bekon.webp', available: true },
-    { id: 'p204', category: 'Снеки и семечки', name: 'Чипсоны «Краб» 40 г', description: '', price: 40, weight: '40 г', emoji: '🥔', image: '', available: true },
+    { id: 'p204', category: 'Снеки и семечки', name: 'Чипсоны «Краб» 40 г', description: '', price: 40, weight: '40 г', emoji: '🥔', image: 'img/products/v11-chipsony-krab.webp', available: true },
     { id: 'p205', category: 'Снеки и семечки', name: 'Чипсоны «Кимчи» 40 г', description: '', price: 40, weight: '40 г', emoji: '🥔', image: 'img/products/v9-chipsony-kimchi.webp', available: true },
     { id: 'p206', category: 'Снеки и семечки', name: 'Луковые кольца со вкусом лосося в сливочном соусе 45 г', description: 'Цену проверим по ценнику', price: 40, weight: '45 г', emoji: '🥔', image: 'img/products/v9-lukovye-kolca-losos.webp', available: true },
     { id: 'p207', category: 'Снеки и семечки', name: 'Луковые кольца со вкусом курицы гриль 45 г', description: 'Цену проверим по ценнику', price: 40, weight: '45 г', emoji: '🥔', image: 'img/products/v9-lukovye-kolca-kurica.webp', available: true },
