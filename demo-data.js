@@ -44,7 +44,7 @@ window.DEMO_DATA = {
     { group: 'Бакалея', name: 'Мёд', emoji: '🍯', image: 'img/categories/med.webp' },
     { group: 'Бакалея', name: 'Мука', emoji: '🌾', image: 'img/categories/v10-cat-muka.webp' },
     { group: 'Бакалея', name: 'Чай, чайные напитки', emoji: '🍵', image: 'img/categories/chay.webp' },
-    { group: 'Бакалея', name: 'Снеки и семечки', emoji: '🥔', image: '' },
+    { group: 'Бакалея', name: 'Снеки и семечки', emoji: '🥔', image: 'img/categories/v35-cat-sneki.webp' },
     { group: 'Холодцы и заливное', name: 'Холодец', emoji: '🍲', image: 'img/categories/holodec.webp' },
     { group: 'Холодцы и заливное', name: 'Заливное', emoji: '🍲', image: '' },
     { group: 'Молочная продукция', name: 'Сливочное/топлёное масло', emoji: '🧈', image: 'img/categories/maslo-slivochnoe.webp' },
