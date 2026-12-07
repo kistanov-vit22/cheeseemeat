@@ -382,7 +382,11 @@
       var p = null;
       for (var i = 0; i < cat.length; i++) if ((it.id && cat[i].id === it.id) || (!it.id && cat[i].name === it.name)) { p = cat[i]; break; }
       var key = p ? (p.cut ? p.id + '@' + (it.grams || 1000) : p.id) : '';
-      if (p && A.validKey(key)) { A.setQty(key, (A.state.cart[key] || 0) + it.qty); added++; } else missing.push(it.name);
+      if (p && A.validKey(key)) {
+        if (p.cut) A.setWeight(p.id, A.gramsInCart(p.id) + (it.grams || 1000) * it.qty);
+        else A.setQty(key, (A.state.cart[key] || 0) + it.qty);
+        added++;
+      } else missing.push(it.name);
     });
     A.closeSheet('order', true); A.closeSheet('orders', true);
     if (!added) { A.toast('Этих товаров сейчас нет в наличии'); return; }

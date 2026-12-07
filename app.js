@@ -85,8 +85,27 @@
   function weightLabel(g) { return g + '–' + (g + W_SPAN) + ' г'; }
   function unitPrice(p, g) { return p.cut ? Math.round(p.price * (g + W_SPAN / 2) / 1000) : p.price; } // по середине диапазона
   function validKey(key) { var p = product(keyId(key)); return !!(p && p.available && !!p.cut === !!keyGrams(key)); }
-  function inCart(id) {
-    return Object.keys(state.cart).reduce(function (n, k) { return keyId(k) === id ? n + state.cart[k] : n; }, 0);
+  function gramsInCart(id) {
+    var keys = Object.keys(state.cart);
+    for (var i = 0; i < keys.length; i++) if (keyId(keys[i]) === id) return keyGrams(keys[i]);
+    return 0;
+  }
+  // g = 0 — убрать из корзины; строка остаётся на своём месте в списке
+  function setWeight(id, g) {
+    g = g < W_MIN ? 0 : Math.min(g, W_MAX);
+    var next = {}, placed = false;
+    Object.keys(state.cart).forEach(function (k) {
+      if (keyId(k) !== id) next[k] = state.cart[k];
+      else if (g && !placed) { next[id + '@' + g] = 1; placed = true; }
+    });
+    if (g && !placed) next[id + '@' + g] = 1;
+    state.cart = next;
+    saveCart();
+    renderQtyUI(id);
+    renderCartBar();
+  }
+  function weightStepper(id, g) {
+    return '<div class="stepper stepper--w"><button data-action="w-dec" data-id="' + esc(id) + '" aria-label="Меньше">−</button><span>' + weightLabel(g) + '</span><button data-action="w-inc" data-id="' + esc(id) + '" aria-label="Больше"' + (g >= W_MAX ? ' disabled' : '') + '>+</button></div>';
   }
 
   function cartLines() {
@@ -167,8 +186,8 @@
     if (!canOrder()) return '<button class="btn btn--sm btn--ghost" data-action="open-mode">Заказать</button>';
     if (!p.available) return '<span class="muted">Нет в наличии</span>';
     if (p.cut) {
-      var n = inCart(p.id);
-      return '<button class="btn btn--sm' + (n ? ' btn--ghost' : '') + '" data-action="pick-weight" data-id="' + esc(p.id) + '">' + (n ? 'В корзине: ' + n + ' · ещё' : 'В корзину') + '</button>';
+      var g = gramsInCart(p.id);
+      return g ? weightStepper(p.id, g) : '<button class="btn btn--sm" data-action="w-inc" data-id="' + esc(p.id) + '">В корзину</button>';
     }
     var q = state.cart[p.id] || 0;
     if (!q) return '<button class="btn btn--sm" data-action="add" data-id="' + esc(p.id) + '">В корзину</button>';
@@ -405,41 +424,13 @@
     openSheet('product', p.name, body, foot);
   }
 
-  // выбор веса для нарезки
-  var wSel = { id: '', g: W_MIN };
-  function paintWeights() {
-    var p = product(wSel.id), el = $('#w-opts');
-    if (!p || !el) return;
-    var html = '';
-    for (var g = W_MIN; g <= W_MAX; g += W_STEP) {
-      html += '<button type="button" class="slot' + (wSel.g === g ? ' is-on' : '') + '" data-action="w-pick" data-v="' + g + '">' + weightLabel(g) + '</button>';
-    }
-    el.innerHTML = html;
-    $('#w-add').textContent = 'В корзину · ≈ ' + fmt(unitPrice(p, wSel.g));
-  }
-  function openWeight(id) {
-    var p = product(id);
-    if (!p || !p.available) return;
-    wSel = { id: id, g: W_MIN };
-    openSheet('weight', 'Выберите вес', '<p style="margin-bottom:4px">' + esc(p.name) + '</p><p class="muted" style="margin-bottom:12px">' + fmt(p.price) + ' за кг. Точную сумму посчитаем после нарезки.</p><div class="slots" id="w-opts"></div>',
-      '<button class="btn" id="w-add" data-action="w-add"></button>');
-    paintWeights();
-  }
-  function addWeight() {
-    var key = wSel.id + '@' + wSel.g;
-    closeSheet('weight');
-    setQty(key, (state.cart[key] || 0) + 1);
-    toast('Добавили в корзину: ' + weightLabel(wSel.g));
-    haptic('light');
-  }
-
   // корзина
   function cartSheetBody() {
     var lines = cartLines();
     if (!lines.length) return '<div class="empty">Корзина пуста</div>';
     return lines.map(function (l) {
-      return '<div class="line row"><div><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? l.weight + ' · ' + fmt(l.p.price) + ' / кг' : fmt(l.p.price) + ' · ' + esc(l.p.weight)) + '</div></div>' +
-        '<div style="text-align:right"><div class="stepper"><button data-action="dec" data-id="' + esc(l.key) + '">−</button><span>' + l.qty + '</span><button data-action="inc" data-id="' + esc(l.key) + '">+</button></div>' +
+      return '<div class="line row"><div><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? fmt(l.p.price) + ' / кг' : fmt(l.p.price) + ' · ' + esc(l.p.weight)) + '</div></div>' +
+        '<div style="text-align:right">' + (l.grams ? weightStepper(l.p.id, l.grams) : '<div class="stepper"><button data-action="dec" data-id="' + esc(l.key) + '">−</button><span>' + l.qty + '</span><button data-action="inc" data-id="' + esc(l.key) + '">+</button></div>') +
         '<div class="price" style="margin-top:4px">' + (l.grams ? '≈ ' : '') + fmt(l.sum) + '</div></div></div>';
     }).join('');
   }
@@ -626,9 +617,8 @@
       case 'add': setQty(id, 1); haptic('light'); break;
       case 'inc': setQty(id, (state.cart[id] || 0) + 1); haptic('select'); break;
       case 'dec': setQty(id, (state.cart[id] || 0) - 1); haptic('select'); break;
-      case 'pick-weight': openWeight(id); break;
-      case 'w-pick': wSel.g = Number(el.dataset.v); paintWeights(); haptic('select'); break;
-      case 'w-add': addWeight(); break;
+      case 'w-inc': var wg = gramsInCart(id); setWeight(id, wg ? wg + W_STEP : W_MIN); haptic(wg ? 'select' : 'light'); break;
+      case 'w-dec': setWeight(id, gramsInCart(id) - W_STEP); haptic('select'); break;
       case 'open-product': openProduct(id); break;
       case 'open-cat': openCategory(el.dataset.cat); break;
       case 'open-cart': openCart(); break;
@@ -694,7 +684,7 @@
   window.App = {
     cfg: CFG, wa: WA, state: state,
     esc: esc, fmt: fmt, $: $, store: store, toast: toast, haptic: haptic, icon: icon,
-    approx: approx, validKey: validKey, weightLabel: weightLabel,
+    approx: approx, validKey: validKey, setWeight: setWeight, gramsInCart: gramsInCart, weightLabel: weightLabel,
     cartLines: cartLines, cartTotal: cartTotal, cartCount: cartCount, clearCart: clearCart, setQty: setQty, openCart: openCart,
     openSheet: openSheet, closeSheet: closeSheet, sheetEl: sheetEl,
     renderCartBar: renderCartBar,
@@ -712,6 +702,7 @@
       $('#loading').hidden = true;
       // убрать из корзины то, чего уже нет в меню
       Object.keys(state.cart).forEach(function (key) { if (!validKey(key)) delete state.cart[key]; });
+      Object.keys(state.cart).forEach(function (key) { if (keyGrams(key) && state.cart[key]) setWeight(keyId(key), keyGrams(key)); });
       saveCart();
       renderChips(); renderPlaceBar(); renderCatalog(); renderCartBar();
       if (window.App.onReady) window.App.onReady();
