@@ -77,21 +77,36 @@
   function zoneById(id) { var z = state.data.zones; for (var i = 0; i < z.length; i++) if (z[i].id === id) return z[i]; return null; }
   function pointById(id) { var p = state.data.pickup; for (var i = 0; i < p.length; i++) if (p[i].id === id) return p[i]; return null; }
 
+  // Весовой нарезной товар (cut): цена за 1 кг, покупатель выбирает диапазон веса.
+  // Ключ в корзине — 'id@граммы' (нижняя граница диапазона), у штучных товаров — просто id.
+  var W_MIN = 200, W_MAX = 3000, W_STEP = 100, W_SPAN = 50;
+  function keyId(key) { return String(key).split('@')[0]; }
+  function keyGrams(key) { return Number(String(key).split('@')[1]) || 0; }
+  function weightLabel(g) { return g + '–' + (g + W_SPAN) + ' г'; }
+  function unitPrice(p, g) { return p.cut ? Math.round(p.price * (g + W_SPAN / 2) / 1000) : p.price; } // по середине диапазона
+  function validKey(key) { var p = product(keyId(key)); return !!(p && p.available && !!p.cut === !!keyGrams(key)); }
+  function inCart(id) {
+    return Object.keys(state.cart).reduce(function (n, k) { return keyId(k) === id ? n + state.cart[k] : n; }, 0);
+  }
+
   function cartLines() {
     var lines = [];
-    Object.keys(state.cart).forEach(function (id) {
-      var p = product(id), q = state.cart[id];
-      if (p && p.available && q > 0) lines.push({ p: p, qty: q, sum: p.price * q });
+    Object.keys(state.cart).forEach(function (key) {
+      var q = state.cart[key];
+      if (!validKey(key) || !(q > 0)) return;
+      var p = product(keyId(key)), g = keyGrams(key), price = unitPrice(p, g);
+      lines.push({ p: p, key: key, grams: g, weight: g ? weightLabel(g) : '', price: price, qty: q, sum: price * q });
     });
     return lines;
   }
   function cartTotal() { return cartLines().reduce(function (s, l) { return s + l.sum; }, 0); }
+  function approx() { return cartLines().some(function (l) { return l.grams; }) ? '≈ ' : ''; }
   function cartCount() { return cartLines().reduce(function (s, l) { return s + l.qty; }, 0); }
   function saveCart() { store('cart', state.cart); }
   function setQty(id, qty) {
     if (qty <= 0) delete state.cart[id]; else state.cart[id] = Math.min(qty, 99);
     saveCart();
-    renderQtyUI(id);
+    renderQtyUI(keyId(id));
     renderCartBar();
   }
   function clearCart() { state.cart = {}; saveCart(); renderCartBar(); repaintOpen(); }
@@ -105,6 +120,7 @@
         description: String(r.description || ''), price: Number(r.price) || 0, weight: String(r.weight || ''),
         emoji: String(r.emoji || '🍽️'), image: String(r.image || ''),
         badge: String(r.badge || ''), oldPrice: Number(r.oldPrice) || 0,
+        cut: r.cut === true || String(r.cut).toLowerCase() === 'true',
         available: !(r.available === false || String(r.available).toLowerCase() === 'false' || String(r.available) === '0' || String(r.available).toLowerCase() === 'нет'),
       };
     }).filter(function (p) { return p.id && p.name; });
@@ -150,6 +166,10 @@
   function qtyControl(p) {
     if (!canOrder()) return '<button class="btn btn--sm btn--ghost" data-action="open-mode">Заказать</button>';
     if (!p.available) return '<span class="muted">Нет в наличии</span>';
+    if (p.cut) {
+      var n = inCart(p.id);
+      return '<button class="btn btn--sm' + (n ? ' btn--ghost' : '') + '" data-action="pick-weight" data-id="' + esc(p.id) + '">' + (n ? 'В корзине: ' + n + ' · ещё' : 'В корзину') + '</button>';
+    }
     var q = state.cart[p.id] || 0;
     if (!q) return '<button class="btn btn--sm" data-action="add" data-id="' + esc(p.id) + '">В корзину</button>';
     return '<div class="stepper"><button data-action="dec" data-id="' + esc(p.id) + '" aria-label="Меньше">−</button><span>' + q + '</span><button data-action="inc" data-id="' + esc(p.id) + '" aria-label="Больше">+</button></div>';
@@ -182,8 +202,8 @@
       '<div class="card__img" data-action="open-product" data-id="' + esc(p.id) + '">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + (p.badge ? '<span class="pbadge">' + esc(p.badge) + '</span>' : '') + '</div>' +
       '<div class="card__body">' +
         '<div class="card__name" data-action="open-product" data-id="' + esc(p.id) + '">' + esc(p.name) + '</div>' +
-        '<div class="card__meta">' + esc(p.weight) + '</div>' +
-        '<div class="card__foot"><span class="price">' + fmt(p.price) + (p.oldPrice > p.price ? ' <s class="old">' + fmt(p.oldPrice) + '</s>' : '') + '</span><span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
+        '<div class="card__meta">' + (p.cut ? 'Нарезка от 200 г' : esc(p.weight)) + '</div>' +
+        '<div class="card__foot"><span class="price">' + fmt(p.price) + (p.cut ? ' / кг' : '') + (p.oldPrice > p.price ? ' <s class="old">' + fmt(p.oldPrice) + '</s>' : '') + '</span><span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
       '</div></article>';
   }
 
@@ -294,7 +314,7 @@
   function renderCartBar() {
     var bar = $('#cartBar'), n = cartCount();
     bar.hidden = n === 0 || !canOrder();
-    if (!bar.hidden) bar.innerHTML = '<span>Корзина · ' + n + '</span><span>' + fmt(cartTotal()) + '</span>';
+    if (!bar.hidden) bar.innerHTML = '<span>Корзина · ' + n + '</span><span>' + approx() + fmt(cartTotal()) + '</span>';
     renderTabbar();
   }
 
@@ -380,9 +400,37 @@
     var p = product(id);
     if (!p) return;
     var body = '<div class="hero-img">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + '</div>' +
-      '<p class="muted" style="margin-bottom:6px">' + esc(p.weight) + '</p><p>' + esc(p.description) + '</p>';
-    var foot = '<div class="row"><span class="price" style="font-size:20px">' + fmt(p.price) + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
+      '<p class="muted" style="margin-bottom:6px">' + (p.cut ? 'Нарезка от 200 г' : esc(p.weight)) + '</p><p>' + esc(p.description) + '</p>';
+    var foot = '<div class="row"><span class="price" style="font-size:20px">' + fmt(p.price) + (p.cut ? ' / кг' : '') + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
     openSheet('product', p.name, body, foot);
+  }
+
+  // выбор веса для нарезки
+  var wSel = { id: '', g: W_MIN };
+  function paintWeights() {
+    var p = product(wSel.id), el = $('#w-opts');
+    if (!p || !el) return;
+    var html = '';
+    for (var g = W_MIN; g <= W_MAX; g += W_STEP) {
+      html += '<button type="button" class="slot' + (wSel.g === g ? ' is-on' : '') + '" data-action="w-pick" data-v="' + g + '">' + weightLabel(g) + '</button>';
+    }
+    el.innerHTML = html;
+    $('#w-add').textContent = 'В корзину · ≈ ' + fmt(unitPrice(p, wSel.g));
+  }
+  function openWeight(id) {
+    var p = product(id);
+    if (!p || !p.available) return;
+    wSel = { id: id, g: W_MIN };
+    openSheet('weight', 'Выберите вес', '<p style="margin-bottom:4px">' + esc(p.name) + '</p><p class="muted" style="margin-bottom:12px">' + fmt(p.price) + ' за кг. Точную сумму посчитаем после нарезки.</p><div class="slots" id="w-opts"></div>',
+      '<button class="btn" id="w-add" data-action="w-add"></button>');
+    paintWeights();
+  }
+  function addWeight() {
+    var key = wSel.id + '@' + wSel.g;
+    closeSheet('weight');
+    setQty(key, (state.cart[key] || 0) + 1);
+    toast('Добавили в корзину: ' + weightLabel(wSel.g));
+    haptic('light');
   }
 
   // корзина
@@ -390,14 +438,14 @@
     var lines = cartLines();
     if (!lines.length) return '<div class="empty">Корзина пуста</div>';
     return lines.map(function (l) {
-      return '<div class="line row"><div><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + fmt(l.p.price) + ' · ' + esc(l.p.weight) + '</div></div>' +
-        '<div style="text-align:right"><div class="stepper"><button data-action="dec" data-id="' + esc(l.p.id) + '">−</button><span>' + l.qty + '</span><button data-action="inc" data-id="' + esc(l.p.id) + '">+</button></div>' +
-        '<div class="price" style="margin-top:4px">' + fmt(l.sum) + '</div></div></div>';
+      return '<div class="line row"><div><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? l.weight + ' · ' + fmt(l.p.price) + ' / кг' : fmt(l.p.price) + ' · ' + esc(l.p.weight)) + '</div></div>' +
+        '<div style="text-align:right"><div class="stepper"><button data-action="dec" data-id="' + esc(l.key) + '">−</button><span>' + l.qty + '</span><button data-action="inc" data-id="' + esc(l.key) + '">+</button></div>' +
+        '<div class="price" style="margin-top:4px">' + (l.grams ? '≈ ' : '') + fmt(l.sum) + '</div></div></div>';
     }).join('');
   }
   function cartSheetFoot() {
     if (!cartLines().length) return '';
-    return '<div class="row big"><span>Итого за товары</span><b class="price">' + fmt(cartTotal()) + '</b></div>' +
+    return '<div class="row big"><span>Итого за товары</span><b class="price">' + approx() + fmt(cartTotal()) + '</b></div>' +
       '<button class="btn" data-action="checkout">Оформить заказ</button>' +
       '<button class="btn btn--ghost" data-action="clear-cart">Очистить корзину</button>';
   }
@@ -578,6 +626,9 @@
       case 'add': setQty(id, 1); haptic('light'); break;
       case 'inc': setQty(id, (state.cart[id] || 0) + 1); haptic('select'); break;
       case 'dec': setQty(id, (state.cart[id] || 0) - 1); haptic('select'); break;
+      case 'pick-weight': openWeight(id); break;
+      case 'w-pick': wSel.g = Number(el.dataset.v); paintWeights(); haptic('select'); break;
+      case 'w-add': addWeight(); break;
       case 'open-product': openProduct(id); break;
       case 'open-cat': openCategory(el.dataset.cat); break;
       case 'open-cart': openCart(); break;
@@ -643,6 +694,7 @@
   window.App = {
     cfg: CFG, wa: WA, state: state,
     esc: esc, fmt: fmt, $: $, store: store, toast: toast, haptic: haptic, icon: icon,
+    approx: approx, validKey: validKey, weightLabel: weightLabel,
     cartLines: cartLines, cartTotal: cartTotal, cartCount: cartCount, clearCart: clearCart, setQty: setQty, openCart: openCart,
     openSheet: openSheet, closeSheet: closeSheet, sheetEl: sheetEl,
     renderCartBar: renderCartBar,
@@ -659,7 +711,7 @@
       state.data = d;
       $('#loading').hidden = true;
       // убрать из корзины то, чего уже нет в меню
-      Object.keys(state.cart).forEach(function (id) { var p = product(id); if (!p || !p.available) delete state.cart[id]; });
+      Object.keys(state.cart).forEach(function (key) { if (!validKey(key)) delete state.cart[key]; });
       saveCart();
       renderChips(); renderPlaceBar(); renderCatalog(); renderCartBar();
       if (window.App.onReady) window.App.onReady();

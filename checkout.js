@@ -183,16 +183,17 @@
   function renderTotals() {
     var el = $('#co-totals'); if (!el) return;
     var c = calc(), html = '';
-    html += '<div class="row"><span>Блюда</span><span>' + fmt(c.sub) + '</span></div>';
+    html += '<div class="row"><span>Блюда</span><span>' + A.approx() + fmt(c.sub) + '</span></div>';
     if (co.mode === 'delivery') {
       html += '<div class="row"><span>Доставка</span><span>' + (c.fee ? fmt(c.fee) : 'бесплатно') + '</span></div>';
       var free = c.zone ? Number(c.zone.freeFrom) || 0 : 0;
       if (free > 0 && c.sub < free) html += '<p class="hint">Добавьте блюд на ' + fmt(free - c.sub) + ' — доставка будет бесплатной</p>';
       if (c.minOrder > c.sub) html += '<p class="err">Минимальный заказ для этой зоны — ' + fmt(c.minOrder) + '</p>';
     }
-    html += '<div class="row big"><span>Итого</span><span>' + fmt(c.total) + '</span></div>';
+    html += '<div class="row big"><span>Итого</span><span>' + A.approx() + fmt(c.total) + '</span></div>';
+    if (A.approx()) html += '<p class="hint">Сумма примерная: точную посчитаем после нарезки</p>';
     el.innerHTML = html;
-    var btn = $('#co-submit'); if (btn) btn.textContent = 'Заказать · ' + fmt(c.total);
+    var btn = $('#co-submit'); if (btn) btn.textContent = 'Заказать · ' + A.approx() + fmt(c.total);
   }
 
   function showErr(msg) { var e = $('#co-err'); if (!e) return; e.textContent = msg || ''; e.hidden = !msg; }
@@ -215,14 +216,23 @@
   }
 
   // ---------- отправка ----------
+  // Вес нарезки дублируем в комментарий: так он дойдёт до магазина при любой версии скрипта приёма заказов.
+  function orderComment() {
+    var cut = A.cartLines().filter(function (l) { return l.grams; });
+    var text = co.comment.trim();
+    if (!cut.length) return text;
+    var list = cut.map(function (l) { return l.p.name.replace(/^Сыр /, '') + ' ' + l.weight + (l.qty > 1 ? ' ×' + l.qty : ''); }).join('; ');
+    return 'ВЕС: ' + list + '. Итого с весом ≈ ' + calc().total + ' ₽' + (text ? '\n' + text : '');
+  }
+
   function payload() {
     return {
       action: 'order',
-      items: A.cartLines().map(function (l) { return { id: l.p.id, qty: l.qty }; }),
+      items: A.cartLines().map(function (l) { return l.grams ? { id: l.p.id, qty: l.qty, grams: l.grams } : { id: l.p.id, qty: l.qty }; }),
       mode: co.mode, zoneId: co.mode === 'delivery' ? co.zoneId : '', pickupId: co.mode === 'pickup' ? co.pickupId : '',
       date: ymd(dayDate(co.day)), slot: co.slot,
       name: co.name.trim(), phone: co.phone.trim(), address: co.mode === 'delivery' ? co.address.trim() : '',
-      comment: co.comment.trim(),
+      comment: orderComment(),
       initData: (WA && WA.initData) || ''
     };
   }
@@ -233,13 +243,16 @@
 
   function localOrder(id, token, serverOrder) {
     var c = calc(), z = zone(), p = point();
+    var cut = !!A.approx(); // с нарезкой верим своему расчёту: старый скрипт считает цену за кг за штуку
+    if (cut) serverOrder = null;
     return {
+      approx: cut,
       id: id, token: token, createdAt: Date.now(), mode: co.mode, status: 'Новый',
       total: serverOrder && serverOrder.total != null ? serverOrder.total : c.total,
       fee: serverOrder && serverOrder.delivery != null ? serverOrder.delivery : c.fee,
       slot: slotText(),
       where: co.mode === 'delivery' ? (co.address.trim() + (z ? ' (' + z.name + ')' : '')) : (p ? p.name + ', ' + p.address : ''),
-      items: A.cartLines().map(function (l) { return { id: l.p.id, name: l.p.name, qty: l.qty, sum: l.sum }; })
+      items: A.cartLines().map(function (l) { return { id: l.p.id, grams: l.grams, name: l.p.name + (l.grams ? ', ' + l.weight : ''), qty: l.qty, sum: l.sum }; })
     };
   }
 
@@ -319,7 +332,7 @@
       return '<div class="line row"><span>' + esc(it.name) + ' × ' + it.qty + '</span><span>' + fmt(it.sum) + '</span></div>';
     }).join('');
     if (o.mode === 'delivery') html += '<div class="line row"><span>Доставка</span><span>' + (o.fee ? fmt(o.fee) : 'бесплатно') + '</span></div>';
-    html += '<div class="row big" style="padding-top:10px;font-weight:700;font-size:17px"><span>Итого</span><span>' + fmt(o.total) + '</span></div>';
+    html += '<div class="row big" style="padding-top:10px;font-weight:700;font-size:17px"><span>Итого</span><span>' + (o.approx ? '≈ ' : '') + fmt(o.total) + '</span></div>';
     html += '<button class="btn" style="margin-top:14px" data-action="order-repeat" data-id="' + esc(o.id) + '">Повторить заказ</button>';
     if (CFG.supportPhone) html += '<p class="hint" style="margin-top:12px">Вопросы по заказу: ' + esc(CFG.supportPhone) + '</p>';
     return html;
@@ -368,7 +381,8 @@
     (o.items || []).forEach(function (it) {
       var p = null;
       for (var i = 0; i < cat.length; i++) if ((it.id && cat[i].id === it.id) || (!it.id && cat[i].name === it.name)) { p = cat[i]; break; }
-      if (p && p.available) { A.setQty(p.id, (A.state.cart[p.id] || 0) + it.qty); added++; } else missing.push(it.name);
+      var key = p ? (p.cut ? p.id + '@' + (it.grams || 1000) : p.id) : '';
+      if (p && A.validKey(key)) { A.setQty(key, (A.state.cart[key] || 0) + it.qty); added++; } else missing.push(it.name);
     });
     A.closeSheet('order', true); A.closeSheet('orders', true);
     if (!added) { A.toast('Этих товаров сейчас нет в наличии'); return; }
