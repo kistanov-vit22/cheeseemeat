@@ -169,7 +169,7 @@ window.DEMO_DATA = {
     { id: 'p105', category: 'Йогурты и десерты', name: 'Сырок глазированный «Творобушки» Савушкин', description: 'Клубника / варёная сгущёнка. Цена: XXXXX', price: 0, weight: 'XXXXX', emoji: '🍫', image: 'img/products/v14-syrok-tvorobushki.webp', available: false },
     { id: 'p106', category: 'Чай, чайные напитки', name: 'Цикорий растворимый «Бабушкин хуторок» 75 г', description: '', price: 95, weight: '75 г', emoji: '☕', image: 'img/products/cikoriy-babushkin.webp', available: true },
     { id: 'p107', category: 'Чай, чайные напитки', name: 'Цикорий «Экологика» натуральный сублимированный 75 г', description: '', price: 320, weight: '75 г', emoji: '☕', image: 'img/products/cikoriy-ekologika.webp', available: true },
-    { id: 'p108', category: 'Чай, чайные напитки', name: 'Напиток с какао «Baby Fox»', description: '', price: 100, weight: 'XXXXX', emoji: '🍫', image: 'img/products/kakao-babyfox.webp', available: true },
+    { id: 'p108', category: 'Чай, чайные напитки', name: 'Напиток с какао «Baby Fox»', description: '', price: 100, weight: 'XXXXX', emoji: '🍫', image: 'img/products/v24-baby-fox-kakao.webp', available: true },
     { id: 'p109', category: 'Чай, чайные напитки', name: 'Чай «Greenfield» в пакетиках', description: 'Цена: XXXXX', price: 0, weight: 'XXXXX', emoji: '🍵', image: '', available: false },
     { id: 'p110', category: 'Чай, чайные напитки', name: 'Чай «Richard» в пакетиках', description: 'Цена: XXXXX', price: 0, weight: 'XXXXX', emoji: '🍵', image: '', available: false },
     { id: 'p111', category: 'Рыбная консервация', name: 'Скумбрия атлантическая в томатном соусе Главпродукт ГОСТ', description: '', price: 150, weight: 'XXXXX', emoji: '🐟', image: '', available: true },
