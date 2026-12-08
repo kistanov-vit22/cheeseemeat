@@ -487,6 +487,7 @@ window.DEMO_DATA = {
     { id: 'p426', category: 'Ветчины и варёные деликатесы', name: 'Филе куриное «Золотой фазан»', description: 'Цена за 1 кг, вес уточним при сборке', price: 850, weight: '1 кг', emoji: '🍖', image: '', available: true },
     { id: 'p427', category: 'Копчёные деликатесы', name: 'Буженина «Дворянская»', description: 'Цена за 1 кг, вес уточним при сборке', price: 850, weight: '1 кг', emoji: '🍖', image: '', available: true },
     { id: 'p428', category: 'Копчёные деликатесы', name: 'Окорочка копчёные', description: 'Цена за 1 кг, вес уточним при сборке', price: 700, weight: '1 кг', emoji: '🍗', image: '', available: true },
+    { id: 'pv52', category: 'Копчёные деликатесы', name: 'Крылья куриные копчёные', description: 'Цена: XXXXX', price: 0, weight: 'XXXXX', emoji: '🍗', image: 'img/products/v55-krylya-kopchenye.webp', available: false },
     { id: 'p429', category: 'Копчёные деликатесы', name: 'Мясо говядина в/к Аскиз', description: 'Цена за 1 кг, вес уточним при сборке', price: 1400, weight: '1 кг', emoji: '🍖', image: '', available: true },
     { id: 'p430', category: 'Копчёные деликатесы', name: 'Язык прессованный Волков', description: 'Цена за 1 кг, вес уточним при сборке', price: 1450, weight: '1 кг', emoji: '🍖', image: '', available: true },
     { id: 'p431', category: 'Копчёные деликатесы', name: 'Шея «Старая станица» сырокопчёная', description: 'Цена за 1 кг, вес уточним при сборке. Цену проверим по ценнику', price: 1150, weight: '1 кг', emoji: '🍖', image: '', available: true },
