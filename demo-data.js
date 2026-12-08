@@ -79,7 +79,7 @@ window.DEMO_DATA = {
     { id: 'p14', category: 'Полутвердый сыр', name: 'Сыр «Пармезан фруктовый»', description: 'Беларусь. Цена за 1 кг, вес уточним при сборке', price: 1250, weight: '1 кг', cut: true, emoji: '🧀', image: '', available: true },
     { id: 'p15', category: 'Полутвердый сыр', name: 'Сыр «Канестрато Ужурская» 50%', description: 'Твёрдый сыр, АО «Искра». Цена: XXXXX. Вес уточним при сборке', price: 0, weight: '1 кг', cut: true, emoji: '🧀', image: 'img/products/syr-kanestrato.webp', available: false },
     { id: 'p16', category: 'Рассольный сыр', name: 'Брынза', description: 'Емельяново. Цена за 1 кг, вес уточним при сборке', price: 650, weight: '1 кг', cut: true, emoji: '🥛', image: '', available: true },
-    { id: 'p17', category: 'Мягкий сыр', name: 'Моцарелла «Bonfesto» для пиццы', description: '', price: 235, weight: 'XXXXX', emoji: '🧀', image: '', available: true },
+    { id: 'p17', category: 'Мягкий сыр', name: 'Моцарелла «Bonfesto» для пиццы', description: '', price: 235, weight: 'XXXXX', emoji: '🧀', image: 'img/products/v46-mozzarella-bonfesto-pizza.webp', available: true },
     { id: 'p18', category: 'Сосиски и сардельки', name: 'Сардельки из телятины', description: 'Беларусь. Цена за 1 кг, вес уточним при сборке', price: 730, weight: '1 кг', emoji: '🌭', image: '', available: true },
     { id: 'p19', category: 'Сосиски и сардельки', name: 'Сосиски фирменные', description: 'Цена за 1 кг, вес уточним при сборке', price: 630, weight: '1 кг', emoji: '🌭', image: '', available: true },
     { id: 'p20', category: 'Сосиски и сардельки', name: 'Сосиски фирменные с сыром', description: 'Цена за 1 кг, вес уточним при сборке', price: 700, weight: '1 кг', emoji: '🌭', image: '', available: true },
