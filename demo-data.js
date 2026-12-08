@@ -88,7 +88,7 @@ window.DEMO_DATA = {
     { id: 'p23', category: 'СК и СВ колбасы', name: 'Сервелат ореховый', description: 'Цена за 1 кг, вес уточним при сборке', price: 950, weight: 'XXXXX', emoji: '🥓', image: 'img/products/v52-servelat-orehovyy-sayansky.webp', available: true },
     { id: 'p24', category: 'Копчёные деликатесы', name: 'Карбонад свиной', description: 'Цена за 1 кг, вес уточним при сборке', price: 850, weight: '1 кг', emoji: '🍖', image: '', available: true },
     { id: 'p25', category: 'Сало, шпик, грудинка', name: 'Сало домашнее', description: 'Цена за 1 кг, вес уточним при сборке', price: 1150, weight: '1 кг', emoji: '🥓', image: 'img/products/v53-salo-domashnee.webp', available: true },
-    { id: 'p26', category: 'Сало, шпик, грудинка', name: 'Грудинка солёная', description: 'Цена за 1 кг, вес уточним при сборке', price: 600, weight: '1 кг', emoji: '🥓', image: '', available: true },
+    { id: 'p26', category: 'Сало, шпик, грудинка', name: 'Грудинка солёная', description: 'Цена за 1 кг, вес уточним при сборке', price: 600, weight: '1 кг', emoji: '🥓', image: 'img/products/v54-grudinka-solenaya.webp', available: true },
     { id: 'p27', category: 'Сало, шпик, грудинка', name: 'Грудинка в/к', description: 'Цена за 1 кг, вес уточним при сборке', price: 600, weight: '1 кг', emoji: '🥓', image: 'img/products/v33-grudinka-vk.webp', available: true },
     { id: 'p28', category: 'Котлеты/биточки', name: 'Котлеты «Пожарские» куриные', description: 'Абакан. Цена за 1 кг, вес уточним при сборке', price: 550, weight: '1 кг', emoji: '🍔', image: '', available: true },
     { id: 'p29', category: 'Прочие полуфабрикаты', name: 'Голубцы', description: 'Цена за 1 кг, вес уточним при сборке', price: 500, weight: '1 кг', emoji: '🍲', image: '', available: true },
