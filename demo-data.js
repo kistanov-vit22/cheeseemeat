@@ -203,7 +203,7 @@ window.DEMO_DATA = {
     { id: 'p141', category: 'Выпечка и пирожные', name: 'Рулет «Клубничный»', description: 'Лоток', price: 260, weight: 'XXXXX', emoji: '🍰', image: '', available: true },
     { id: 'p142', category: 'Выпечка и пирожные', name: 'Торт «Ореховый»', description: 'Лоток. Цена: XXXXX', price: 0, weight: 'XXXXX', emoji: '🍰', image: '', available: false },
     { id: 'p143', category: 'Выпечка и пирожные', name: 'Чак-чак', description: 'Лоток', price: 330, weight: 'XXXXX', emoji: '🍯', image: '', available: true },
-    { id: 'p144', category: 'Плавленый сыр', name: 'Сыр плавленый копчёный «Брест-Литовск»', description: 'Цена за штуку', price: 295, weight: 'XXXXX', emoji: '🧀', image: 'img/products/syr-plavlenyy-kopchenyy-brest.webp', available: true },
+    { id: 'p144', category: 'Плавленый сыр', name: 'Сыр плавленый копчёный «Брест-Литовск»', description: 'Цена за штуку', price: 295, weight: 'XXXXX', emoji: '🧀', image: 'img/products/v45-plavleny-kopchenyy-brest.webp', available: true },
     { id: 'pv50', category: 'Плавленый сыр', name: 'Сыр плавленый «#ОК» Рогачёвъ с зеленью', description: 'Цена за штуку', price: 135, weight: '170 г', emoji: '🧀', image: 'img/products/v42-rogachev-plavleny-zelen.webp', available: true },
     { id: 'pv51', category: 'Плавленый сыр', name: 'Сыр плавленый «#ОК» Рогачёвъ с шампиньонами', description: 'Цена за штуку', price: 135, weight: '170 г', emoji: '🧀', image: 'img/products/v42-rogachev-plavleny-shampinony.webp', available: true },
     { id: 'p145', category: 'Рассольный сыр', name: 'Сыр «Адыгейский особый»', description: 'Цена: XXXXX. Вес уточним при сборке', price: 0, weight: '1 кг', cut: true, emoji: '🧀', image: 'img/products/v43-adygeysky-osobyy.webp', available: false },
