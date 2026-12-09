@@ -217,7 +217,7 @@ window.DEMO_DATA = {
     { id: 'p153', category: 'Мясо и птица', name: 'Грудка куриная', description: 'Цена за 1 кг, вес уточним при сборке', price: 490, weight: '1 кг', emoji: '🍗', image: '', available: true },
     { id: 'p154', category: 'Мясо и птица', name: 'Филе куриной грудки', description: 'Цена за 1 кг, вес уточним при сборке', price: 650, weight: '1 кг', emoji: '🍗', image: '', available: true },
     { id: 'p155', category: 'Мясо и птица', name: 'Фарш мясной', description: 'Цена за 1 кг, вес уточним при сборке', price: 550, weight: '1 кг', emoji: '🥩', image: '', available: true },
-    { id: 'p156', category: 'Сметана, сливки', name: 'Сметана «Нарада» 25% 370 г', description: 'Цена: XXXXX', price: 0, weight: '370 г', emoji: '🥛', image: 'img/products/smetana-narada-25.webp', available: false },
+    { id: 'p156', category: 'Сметана, сливки', name: 'Сметана «Нарада» 25% 370 г', description: 'Цена: XXXXX', price: 0, weight: '370 г', emoji: '🥛', image: 'img/products/v61-smetana-narada-25.webp', available: false },
     { id: 'p157', category: 'Сметана, сливки', name: 'Сметана «Нарада» 10% 370 г', description: 'Цена: XXXXX', price: 0, weight: '370 г', emoji: '🥛', image: '', available: false },
     { id: 'pv56', category: 'Сметана, сливки', name: 'Сметана «Нарада» 15% 700 г', description: 'Цена: XXXXX', price: 0, weight: '700 г', emoji: '🥛', image: 'img/products/v59-smetana-parada-15.webp', available: false },
     { id: 'p158', category: 'Мягкий сыр', name: 'Моцарелла «Classic» 50%', description: 'Цена по ценнику 259 ₽, уточним', price: 259, weight: 'XXXXX', emoji: '🧀', image: 'img/products/v49-mozzarella-classic.webp', available: true },
