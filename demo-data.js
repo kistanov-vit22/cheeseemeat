@@ -330,7 +330,7 @@ window.DEMO_DATA = {
     { id: 'p265', category: 'Чай, чайные напитки', name: 'Чай «Ahmad Tea» Classic Black Tea', description: '', price: 85, weight: 'XXXXX', emoji: '🛒', image: 'img/products/v29-ahmad-classic-black.webp', available: true },
     { id: 'p266', category: 'Чай, чайные напитки', name: 'Чай «Ahmad Tea» London Tea', description: '', price: 85, weight: 'XXXXX', emoji: '🛒', image: 'img/products/v30-ahmad-london-tea.webp', available: true },
     { id: 'p267', category: 'Чай, чайные напитки', name: 'Тибетский чай «Саган-Дайля»', description: '', price: 300, weight: 'XXXXX', emoji: '🛒', image: 'img/products/v9-sagan-daylya.webp', available: true },
-    { id: 'p268', category: 'Рыбная консервация', name: 'Сельдь ассорти «Атлантика»', description: '', price: 300, weight: 'XXXXX', emoji: '🛒', image: 'img/products/seld-atlantika.webp', available: true },
+    { id: 'p268', category: 'Рыбная консервация', name: 'Сельдь ассорти «Атлантика»', description: '', price: 300, weight: 'XXXXX', emoji: '🛒', image: 'img/products/v79-seld-assorti-atlantik.webp', available: true },
     { id: 'p269', category: 'Рыбная консервация', name: 'Сельдь филе в майонезном соусе «За Жабры» 400 г', description: '', price: 300, weight: '400 г', emoji: '🛒', image: 'img/products/v9-seld-zhabry-mayonez.webp', available: true },
     { id: 'p270', category: 'Рыбная консервация', name: 'Сельдь филе кусочки в масле «За Жабры» 400 г', description: '', price: 300, weight: '400 г', emoji: '🛒', image: 'img/products/v9-seld-zhabry-maslo.webp', available: true },
       { id: 'p272', category: 'Мёд', name: 'Мёд цветочный 750 г', description: '', price: 750, weight: '750 г', emoji: '🛒', image: 'img/products/v23-myod-bolshaya-banka.webp', available: true },
