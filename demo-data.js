@@ -97,7 +97,7 @@ window.DEMO_DATA = {
     { id: 'p32', category: 'Творог, творожная масса', name: 'Творог «Савушкин» 5%', description: '', price: 180, weight: '300 г', emoji: '🥛', image: 'img/products/tvorog-savushkin-5.webp', available: true },
     { id: 'p33', category: 'Творог, творожная масса', name: 'Творожная масса с изюмом', description: '', price: 95, weight: 'XXXXX', emoji: '🥛', image: '', available: true },
     { id: 'p34', category: 'Творог, творожная масса', name: 'Творожная масса с вишней', description: '', price: 108, weight: 'XXXXX', emoji: '🥛', image: '', available: true },
-    { id: 'p35', category: 'Творог, творожная масса', name: 'Творожная масса с курагой', description: '', price: 106, weight: 'XXXXX', emoji: '🥛', image: '', available: true },
+    { id: 'p35', category: 'Творог, творожная масса', name: 'Творожная масса с курагой', description: '', price: 106, weight: 'XXXXX', emoji: '🥛', image: 'img/products/v67-tvorozhnaya-massa-kuraga.webp', available: true },
     { id: 'p36', category: 'Яйцо куриное', name: 'Яйцо куриное столовое отборное С0, 10 шт.', description: '', price: 135, weight: '10 шт.', emoji: '🥚', image: 'img/products/v14-yaico-c0-10.webp', available: true },
     { id: 'p37', category: 'Масло растительное', name: 'Масло оливковое «Olimp Green Label» 1 л', description: 'Extra Virgin', price: 500, weight: '1 л', emoji: '🫒', image: 'img/products/v6-maslo-olive-olimp-1l.webp', available: true },
     { id: 'p38', category: 'Масло растительное', name: 'Масло оливковое «Fiorelli» Extra Pomace 1 л', description: '', price: 500, weight: '1 л', emoji: '🫒', image: 'img/products/v6-maslo-olive-fiorelli-1l.webp', available: true },
