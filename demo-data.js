@@ -180,7 +180,7 @@ window.DEMO_DATA = {
     { id: 'p118', category: 'Рыбная консервация', name: 'Сайра тихоокеанская с добавлением масла', description: '', price: 195, weight: 'XXXXX', emoji: '🐟', image: '', available: true },
     { id: 'p119', category: 'Рыбная консервация', name: 'Тунец натуральный «Балтийский невод»', description: '', price: 160, weight: 'XXXXX', emoji: '🐟', image: '', available: true },
     { id: 'p120', category: 'Рыбная консервация', name: 'Килька балтийская в томатном соусе ГОСТ 230 г', description: 'Цена: XXXXX', price: 0, weight: '230 г', emoji: '🐟', image: '', available: false },
-    { id: 'p121', category: 'Мясная консервация', name: 'Говядина тушёная высший сорт (серебристая банка)', description: '', price: 260, weight: 'XXXXX', emoji: '🥫', image: '', available: true },
+    { id: 'p121', category: 'Мясная консервация', name: 'Говядина тушёная «Главпродукт» ГОСТ «Экстра» высший сорт', description: '', price: 260, weight: 'XXXXX', emoji: '🥫', image: 'img/products/v71-govyadina-glavprodukt-gost-ekstra.webp', available: true },
     { id: 'p122', category: 'Мясная консервация', name: 'Говядина тушёная «PRO»', description: '', price: 250, weight: 'XXXXX', emoji: '🥫', image: 'img/products/v56-govyadina-tushenaya.webp', available: true },
     { id: 'p123', category: 'Мясная консервация', name: 'Каша гречневая с говядиной «PRO»', description: 'Цена по ценнику 110 ₽, уточним', price: 110, weight: 'XXXXX', emoji: '🥫', image: '', available: true },
     { id: 'p124', category: 'Мясная консервация', name: 'Каша перловая с говядиной «PRO»', description: '', price: 110, weight: 'XXXXX', emoji: '🥫', image: 'img/products/v56-kasha-perlovaya-govyadina.webp', available: true },
