@@ -218,7 +218,7 @@ window.DEMO_DATA = {
     { id: 'p154', category: 'Мясо и птица', name: 'Филе куриной грудки', description: 'Цена за 1 кг, вес уточним при сборке', price: 650, weight: '1 кг', emoji: '🍗', image: '', available: true },
     { id: 'p155', category: 'Мясо и птица', name: 'Фарш мясной', description: 'Цена за 1 кг, вес уточним при сборке', price: 550, weight: '1 кг', emoji: '🥩', image: '', available: true },
     { id: 'p156', category: 'Сметана, сливки', name: 'Сметана «Нарада» 25% 370 г', description: 'Цена: XXXXX', price: 0, weight: '370 г', emoji: '🥛', image: 'img/products/v61-smetana-narada-25.webp', available: false },
-    { id: 'p157', category: 'Сметана, сливки', name: 'Сметана «Нарада» 10% 370 г', description: 'Цена: XXXXX', price: 0, weight: '370 г', emoji: '🥛', image: 'img/products/v65-smetana-narada-10-370.webp', available: false },
+    { id: 'p157', category: 'Сметана, сливки', name: 'Сметана «Нарада» 10% 370 г', description: 'Цена: XXXXX', price: 0, weight: '370 г', emoji: '🥛', image: 'img/products/v66-smetana-narada-10-370.webp', available: false },
     { id: 'pv56', category: 'Сметана, сливки', name: 'Сметана «Нарада» 15% 700 г', description: 'Цена: XXXXX', price: 0, weight: '700 г', emoji: '🥛', image: 'img/products/v59-smetana-parada-15.webp', available: false },
     { id: 'pv57', category: 'Сметана, сливки', name: 'Сметана «Нарада» 15% 180 г', description: 'Цена: XXXXX', price: 0, weight: '180 г', emoji: '🥛', image: 'img/products/v63-smetana-narada-15-180.webp', available: false },
     { id: 'pv58', category: 'Сметана, сливки', name: 'Сметана «Нарада» 25% 180 г', description: 'Цена: XXXXX', price: 0, weight: '180 г', emoji: '🥛', image: 'img/products/v64-smetana-narada-25-180.webp', available: false },
