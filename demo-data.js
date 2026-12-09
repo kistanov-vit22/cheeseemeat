@@ -50,7 +50,7 @@ window.DEMO_DATA = {
     { group: 'Молочная продукция', name: 'Молоко, кефир, ряженка', emoji: '🥛', image: 'img/categories/molochka.webp' },
     { group: 'Молочная продукция', name: 'Сметана, сливки', emoji: '🥛', image: 'img/categories/smetana-slivki.webp' },
     { group: 'Молочная продукция', name: 'Йогурты и десерты', emoji: '🍨', image: 'img/categories/yogurty.webp' },
-    { group: 'Молочная продукция', name: 'Творог, творожная масса', emoji: '🥛', image: '' },
+    { group: 'Молочная продукция', name: 'Творог, творожная масса', emoji: '🥛', image: 'img/categories/tvorog.webp' },
     { group: 'Консервация', name: 'Мясная консервация', emoji: '🥫', image: 'img/categories/konservy.webp' },
     { group: 'Консервация', name: 'Рыбная консервация', emoji: '🐟', image: '' },
     { group: 'Консервация', name: 'Молочная консервация', emoji: '🥫', image: 'img/categories/sguschenka-dzhem.webp' },
