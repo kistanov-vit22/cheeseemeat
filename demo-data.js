@@ -199,6 +199,7 @@ window.DEMO_DATA = {
     { id: 'p148', category: 'Пельмени', name: 'Пельмени «Бесбармачки» Казахстан', description: 'Цена за 1 кг, вес уточним при сборке', price: 550, weight: '1 кг', emoji: '🥟', image: 'img/products/v100-pelmeni-besbarmachki.webp', available: true },
     { id: 'p149', category: 'Пельмени', name: 'Равиоли «Хозяюшка»', description: 'Цена за 1 кг, вес уточним при сборке', price: 500, weight: '1 кг', emoji: '🥟', image: '', available: true },
     { id: 'pv68', category: 'Пельмени', name: 'Пельмени мини', description: 'Цена за 1 кг, вес уточним при сборке', price: 500, weight: '1 кг', emoji: '🥟', image: 'img/products/v102-pelmeni-mini.webp', available: true },
+    { id: 'pv69', category: 'Вареники', name: 'Вареники с картошкой', description: 'Замороженные. Цена за 1 кг, вес уточним при сборке', price: 280, weight: '1 кг', emoji: '🥟', image: 'img/products/v103-vareniki-kartoshka.webp', available: true },
     { id: 'p150', category: 'Манты/позы/буузы', name: 'Манты со свининой и говядиной', description: 'Цена за 1 кг, вес уточним при сборке', price: 460, weight: '1 кг', emoji: '🥟', image: 'img/products/v101-manty-svinina-govyadina.webp', available: true },
     { id: 'p151', category: 'Мясо и птица', name: 'Окорочка куриные', description: 'Цена за 1 кг, вес уточним при сборке', price: 400, weight: '1 кг', emoji: '🍗', image: '', available: true },
     { id: 'p152', category: 'Мясо и птица', name: 'Голень куриная', description: 'Цена за 1 кг, вес уточним при сборке', price: 430, weight: '1 кг', emoji: '🍗', image: '', available: true },
