@@ -54,7 +54,7 @@ window.DEMO_DATA = {
     { group: 'Консервация', name: 'Мясная консервация', emoji: '🥫', image: 'img/categories/konservy.webp' },
     { group: 'Консервация', name: 'Рыбная консервация', emoji: '🐟', image: 'img/categories/rybnaya-konservaciya.webp' },
     { group: 'Консервация', name: 'Молочная консервация', emoji: '🥫', image: 'img/categories/sguschenka-dzhem.webp' },
-    { group: 'Консервация', name: 'Грибная консервация', emoji: '🍄', image: '' },
+    { group: 'Консервация', name: 'Грибная консервация', emoji: '🍄', image: 'img/categories/gribnaya-konservaciya.webp' },
     { group: 'Консервация', name: 'Фруктовая консервация', emoji: '🍑', image: 'img/categories/sguschenka-dzhem.webp' },
     { group: 'Консервация', name: 'Овощная консервация', emoji: '🥒', image: 'img/categories/v15-cat-ovoshchnaya.webp' },
     { group: 'Паштеты и намазки', name: 'Паштеты и намазки', emoji: '🥫', image: 'img/categories/pashtety-namazki.webp' },
