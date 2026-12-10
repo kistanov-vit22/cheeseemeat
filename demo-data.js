@@ -83,7 +83,6 @@ window.DEMO_DATA = {
     { id: 'p19', category: 'Сосиски и сардельки', name: 'Сосиски фирменные', description: 'Цена за 1 кг, вес уточним при сборке', price: 630, weight: '1 кг', emoji: '🌭', image: '', available: true },
     { id: 'p20', category: 'Сосиски и сардельки', name: 'Сосиски фирменные с сыром', description: 'Цена за 1 кг, вес уточним при сборке', price: 700, weight: '1 кг', emoji: '🌭', image: '', available: true },
     { id: 'p21', category: 'Сосиски и сардельки', name: 'Шпикачки купеческие', description: 'Белорусская традиция. Цена за 1 кг, вес уточним при сборке', price: 550, weight: '1 кг', emoji: '🌭', image: '', available: true },
-    { id: 'p22', category: 'Ливерные колбасы', name: 'Колбаса ливерная', description: 'Назарово. Цена за 1 кг, вес уточним при сборке', price: 300, weight: '1 кг', emoji: '🍖', image: '', available: true },
     { id: 'p23', category: 'СК и СВ колбасы', name: 'Сервелат ореховый', description: 'Цена за 1 кг, вес уточним при сборке', price: 950, weight: 'XXXXX', emoji: '🥓', image: 'img/products/v52-servelat-orehovyy-sayansky.webp', available: true },
     { id: 'p24', category: 'Копчёные деликатесы', name: 'Карбонад свиной', description: 'Цена за 1 кг, вес уточним при сборке', price: 850, weight: '1 кг', emoji: '🍖', image: '', available: true },
     { id: 'p25', category: 'Сало, шпик, грудинка', name: 'Сало домашнее', description: 'Цена за 1 кг, вес уточним при сборке', price: 1150, weight: '1 кг', emoji: '🥓', image: 'img/products/v53-salo-domashnee.webp', available: true },
