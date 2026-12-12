@@ -496,7 +496,6 @@ window.DEMO_DATA = {
     { id: 'p405', category: 'Копчёные колбасы', name: 'Колбаски сырокопчёные Ермолаево', description: 'Цена за 1 кг, вес уточним при сборке', price: 1250, weight: '1 кг', emoji: '🥩', image: '', available: true },
     { id: 'p400', category: 'СК и СВ колбасы', name: 'Колбаса «Монтевидео»', description: 'Цена за 1 кг, вес уточним при сборке. Название проверим', price: 1100, weight: '1 кг', emoji: '🥓', image: '', available: true },
     { id: 'p406', category: 'СК и СВ колбасы', name: 'Сервелат «Европейский» Микоян', description: 'Цена за 1 кг, вес уточним при сборке. Цену проверим по ценнику', price: 750, weight: '1 кг', emoji: '🥓', image: '', available: true },
-    { id: 'p408', category: 'СК и СВ колбасы', name: 'Колбаса «Чотори» сырокопчёная', description: 'Цена за штуку. Название и цену проверим', price: 710, weight: 'XXXXX', emoji: '🥓', image: '', available: true },
     { id: 'p410', category: 'СК и СВ колбасы', name: 'Сервелат «Вкусный с телятиной» Белорусская традиция', description: 'Цена за штуку. Цену проверим по ценнику', price: 525, weight: 'XXXXX', emoji: '🥓', image: '', available: true },
     { id: 'p413', category: 'СК и СВ колбасы', name: 'Колбаса «Бранденбургская» «Дым Дымыч» сырокопчёная', description: 'Цена за штуку', price: 250, weight: 'XXXXX', emoji: '🥓', image: '', available: true },
     { id: 'p414', category: 'СК и СВ колбасы', name: 'Колбаса «С вялеными томатами» «Дым Дымыч» сырокопчёная', description: 'Цена за штуку', price: 250, weight: 'XXXXX', emoji: '🥓', image: '', available: true },
