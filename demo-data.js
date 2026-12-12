@@ -71,7 +71,7 @@ window.DEMO_DATA = {
     { id: 'p6', category: 'Полутвердый сыр', name: 'Сыр «Российский»', description: 'Беларусь. Цена за 1 кг, вес уточним при сборке', price: 940, weight: '1 кг', cut: true, emoji: '🧀', image: '', available: true },
     { id: 'p7', category: 'Полутвердый сыр', name: 'Сыр «Гауда»', description: 'Цена за 1 кг, вес уточним при сборке', price: 1150, weight: '1 кг', cut: true, emoji: '🧀', image: '', available: true },
     { id: 'p8', category: 'Полутвердый сыр', name: 'Сыр «Голландский»', description: 'Цена за 1 кг, вес уточним при сборке', price: 1050, weight: '1 кг', cut: true, emoji: '🧀', image: '', available: true },
-    { id: 'p9', category: 'Полутвердый сыр', name: 'Сыр «Эдмер»', description: 'Цена за 1 кг, вес уточним при сборке', price: 1100, weight: '1 кг', cut: true, emoji: '🧀', image: '', available: true },
+    { id: 'p9', category: 'Полутвердый сыр', name: 'Сыр «Эдлер»', description: 'Цена за 1 кг, вес уточним при сборке', price: 1100, weight: '1 кг', cut: true, emoji: '🧀', image: '', available: true },
     { id: 'p10', category: 'Полутвердый сыр', name: 'Сыр «Пармезан Де Люкс»', description: 'Цена за 1 кг, вес уточним при сборке', price: 1150, weight: '1 кг', cut: true, emoji: '🧀', image: '', available: true },
     { id: 'p11', category: 'Полутвердый сыр', name: 'Сыр «Пармезан Браво»', description: 'Беларусь. Цена за 1 кг, вес уточним при сборке', price: 1150, weight: '1 кг', cut: true, emoji: '🧀', image: '', available: true },
     { id: 'p12', category: 'Полутвердый сыр', name: 'Сыр «Пармезан Голд»', description: 'Беларусь. Цена за 1 кг, вес уточним при сборке', price: 1150, weight: '1 кг', cut: true, emoji: '🧀', image: '', available: true },
