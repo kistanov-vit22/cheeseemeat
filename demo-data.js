@@ -28,7 +28,7 @@ window.DEMO_DATA = {
     { group: 'Сыры', name: 'Сыр с плесенью', emoji: '🧀', image: 'img/categories/syr-s-plesenyu.webp' },
     // скрыто пока: { group: 'Хлеб и выпечка', name: 'Хлеб', emoji: '🍞', image: 'img/categories/hleb.webp' },
     // скрыто пока: { group: 'Хлеб и выпечка', name: 'Сухарные изделия', emoji: '🥖', image: '' },
-    { group: 'Хлеб и выпечка', name: 'Выпечка и пирожные', emoji: '🥐', image: '' },
+    { group: 'Хлеб и выпечка', name: 'Выпечка и пирожные', emoji: '🥐', image: 'img/categories/vypechka-i-pirozhnye.webp' },
     // скрыто пока: { group: 'Кондитерские изделия', name: 'Мармелад', emoji: '🍬', image: 'img/categories/marmelad.webp' },
     // скрыто пока: { group: 'Кондитерские изделия', name: 'Зефир', emoji: '🍡', image: 'img/categories/zefir.webp' },
     // скрыто пока: { group: 'Кондитерские изделия', name: 'Пастила', emoji: '🍥', image: '' },
