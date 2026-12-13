@@ -262,7 +262,8 @@
     if (errs.length) { showErr(errs[0]); A.haptic('error'); return; }
     showErr('');
     co.sending = true;
-    var btn = $('#co-submit'); btn.disabled = true; btn.textContent = 'Отправляем…';
+    var btn = $('#co-submit'); btn.disabled = true; btn.classList.add('is-loading'); btn.innerHTML = '<span class="spin" aria-hidden="true"></span><span>Отправляем…</span>';
+    A.progress.start();
 
     var p;
     var API = CFG.ORDER_URL || CFG.API_URL; // ORDER_URL: тест — каталог из демо, а заказ уходит в таблицу
@@ -272,6 +273,7 @@
       p = fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload()) })
         .then(function (r) { return r.json(); });
     }
+    p = p.then(function (r) { A.progress.done(); return r; }, function (e) { A.progress.done(); throw e; });
     p.then(function (res) {
       if (!res || res.error || !res.order) throw new Error((res && res.error) || 'Не удалось отправить заказ');
       var o = localOrder(res.order.id, res.order.token, res.order);
@@ -286,7 +288,7 @@
       openOrder(o.id);
     }).catch(function (e) {
       co.sending = false;
-      btn.disabled = false; renderTotals();
+      btn.disabled = false; btn.classList.remove('is-loading'); renderTotals();
       showErr(e && e.message && e.message !== 'Failed to fetch' ? e.message : 'Нет связи. Проверьте интернет и повторите');
       A.haptic('error');
     });
@@ -372,7 +374,10 @@
       }).join('');
     }
     paint();
-    Promise.all(orders().map(refreshOrder)).then(paint);
+    var box = $('#orders-list'); if (box) box.classList.add('is-sync');
+    A.progress.start();
+    Promise.all(orders().map(refreshOrder)).then(function () { A.progress.done(); paint(); if (box) box.classList.remove('is-sync'); },
+      function () { A.progress.done(); if (box) box.classList.remove('is-sync'); });
   }
 
   function repeatOrder(id) {

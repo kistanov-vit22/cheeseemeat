@@ -159,7 +159,38 @@
     return { catalog: catalog, categories: cats, zones: d.zones || [], pickup: d.pickup || [], settings: d.settings || {} };
   }
 
-  function load() {
+  // ---------- полоска загрузки: быстро до 70%, дальше медленно, после ответа добивает до 100% ----------
+  var Progress = (function () {
+    var bar = document.getElementById('topbar'), n = 0, v = 0, tick = null, hideT = null;
+    function set(x, ms) { if (!bar) return; bar.style.transition = 'transform ' + ms + 'ms cubic-bezier(.2,.8,.2,1), opacity .25s ease'; bar.style.transform = 'scaleX(' + x + ')'; v = x; }
+    function start() {
+      if (!bar) return;
+      n++; if (n > 1) return;
+      clearTimeout(hideT); clearInterval(tick);
+      bar.style.transition = 'none'; bar.style.opacity = '1'; bar.style.transform = 'scaleX(0)'; void bar.offsetWidth;
+      set(0.7, 300);
+      tick = setInterval(function () { set(v + (0.95 - v) * 0.06, 600); }, 600);
+    }
+    function done() {
+      if (!bar || n === 0) return;
+      n--; if (n > 0) return;
+      clearInterval(tick);
+      set(1, 200);
+      hideT = setTimeout(function () { bar.style.opacity = '0'; }, 220);
+    }
+    return { start: start, done: done };
+  })();
+
+  // ---------- фото: проявляем после загрузки ----------
+  document.addEventListener('load', function (e) {
+    var t = e.target; if (t && t.tagName === 'IMG') t.classList.add('is-loaded');
+  }, true);
+  function revealCached() {
+    document.querySelectorAll('img[data-ph]:not(.is-loaded)').forEach(function (i) { if (i.complete && i.naturalWidth) i.classList.add('is-loaded'); });
+  }
+  new MutationObserver(revealCached).observe(document.body, { childList: true, subtree: true });
+
+  function loadData() {
     if (!CFG.API_URL) return Promise.resolve(normalize(window.DEMO_DATA));
     return fetch(CFG.API_URL + '?action=bootstrap', { cache: 'no-store' })
       .then(function (r) { return r.json(); })
@@ -173,6 +204,11 @@
         if (cached) { toast('Нет связи, показываем сохранённый каталог'); return normalize(cached); }
         throw e;
       });
+  }
+
+  function load() {
+    Progress.start();
+    return loadData().then(function (d) { Progress.done(); return d; }, function (e) { Progress.done(); throw e; });
   }
 
   // ---------- рендер ----------
@@ -363,7 +399,11 @@
   function closeSheet(id, silent) {
     var els = document.querySelectorAll('[data-sheet="' + id + '"]');
     if (!els.length) return;
-    els.forEach(function (el) { el.remove(); });
+    els.forEach(function (el) {
+      if (silent) { el.remove(); return; }
+      el.removeAttribute('data-sheet'); el.classList.remove('is-in'); el.classList.add('is-leaving');
+      setTimeout(function () { el.remove(); }, 270);
+    });
     stack = stack.filter(function (s) { return s !== id; });
     if (id === 'category') openCat = null;
     if (!silent) syncBack();
@@ -683,7 +723,7 @@
   // ---------- публичный API для checkout.js ----------
   window.App = {
     cfg: CFG, wa: WA, state: state,
-    esc: esc, fmt: fmt, $: $, store: store, toast: toast, haptic: haptic, icon: icon,
+    progress: Progress, esc: esc, fmt: fmt, $: $, store: store, toast: toast, haptic: haptic, icon: icon,
     approx: approx, validKey: validKey, setWeight: setWeight, gramsInCart: gramsInCart, weightLabel: weightLabel,
     cartLines: cartLines, cartTotal: cartTotal, cartCount: cartCount, clearCart: clearCart, setQty: setQty, openCart: openCart,
     openSheet: openSheet, closeSheet: closeSheet, sheetEl: sheetEl,
@@ -705,9 +745,14 @@
       Object.keys(state.cart).forEach(function (key) { if (keyGrams(key) && state.cart[key]) setWeight(keyId(key), keyGrams(key)); });
       saveCart();
       renderChips(); renderPlaceBar(); renderCatalog(); renderCartBar();
+      var cat = $('#catalog'); cat.removeAttribute('aria-busy'); cat.classList.add('is-fresh'); setTimeout(function () { cat.classList.remove('is-fresh'); }, 400);
       if (window.App.onReady) window.App.onReady();
     }).catch(function () {
-      $('#loading').textContent = 'Не удалось загрузить каталог. Попробуйте позже.';
+      var ld = $('#loading'), cat = $('#catalog');
+      cat.innerHTML = ''; cat.removeAttribute('aria-busy'); $('#cats').innerHTML = ''; $('#banners').innerHTML = '';
+      ld.className = 'empty load-err'; ld.hidden = false;
+      ld.innerHTML = '<span>Не удалось загрузить каталог. Проверьте интернет.</span><button class="btn btn--ghost" type="button">Повторить</button>';
+      ld.querySelector('button').addEventListener('click', function () { location.reload(); });
     });
   }
   start();

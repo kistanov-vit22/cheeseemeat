@@ -1,0 +1,65 @@
+/* Ощущение скорости: скелетоны, полоска загрузки, плавное проявление фото, загрузка в кнопке.
+   Анимации 150–300 мс; при «уменьшить движение» всё отключается внизу файла. */
+
+/* фон приложения совпадает с фоном страницы всегда, в светлой и тёмной теме системы */
+html, body { background: #ffffff; }
+
+/* ---- скелетон ---- */
+.sk { position: relative; overflow: hidden; display: block; background: #eeebe6; border-radius: 12px; }
+.sk::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.65) 50%, rgba(255,255,255,0) 100%);
+  animation: sk-shine 1.4s ease-in-out infinite; }
+@keyframes sk-shine { to { transform: translateX(100%); } }
+.sk-place { height: 54px; border-radius: 20px; width: 100%; }
+.sk-banner { flex: 0 0 90%; aspect-ratio: 1678 / 937; border-radius: 20px; }
+.sk-chips { display: flex; gap: 8px; padding: 12px 16px; overflow: hidden; }
+.sk-chip { flex: none; width: 92px; height: 40px; border-radius: 20px; }
+.sk-chip:nth-child(2) { width: 76px; } .sk-chip:nth-child(3) { width: 110px; } .sk-chip:nth-child(4) { width: 84px; }
+.sk-title { width: 42%; height: 22px; margin: 10px 0 12px; border-radius: 8px; }
+.sk-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 560px) { .sk-grid { grid-template-columns: repeat(3, 1fr); } }
+.sk-tile { padding: 6px 6px 16px; border-radius: 24px; background: #fff; box-shadow: var(--shadow); }
+.sk-img { aspect-ratio: 1 / 1; border-radius: 19px; }
+.sk-line { height: 14px; border-radius: 7px; margin: 12px 8px 0; width: 70%; }
+.sk-line + .sk-line { width: 40%; margin-top: 8px; }
+.catalog.is-fresh { animation: fade-in .25s ease both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* сообщение об ошибке загрузки */
+.load-err { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.load-err .btn { width: auto; min-width: 180px; }
+
+/* ---- полоска загрузки ---- */
+#topbar { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 80; pointer-events: none;
+  background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); opacity: 0; transition: opacity .25s ease; }
+
+/* ---- фото: размытие -> чёткость, место зарезервировано aspect-ratio ---- */
+.card__img, .hero-img, .circle__img { position: relative; }
+.card__img:has(img[data-ph]:not(.is-loaded)), .hero-img:has(img[data-ph]:not(.is-loaded)), .circle__img:has(img[data-ph]:not(.is-loaded)) {
+  background: linear-gradient(100deg, #efece7 30%, #f8f6f3 50%, #efece7 70%); background-size: 200% 100%; animation: sk-bg 1.4s linear infinite; }
+@keyframes sk-bg { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+img[data-ph] { opacity: 0; filter: blur(14px); transform: scale(1.06); transition: opacity .3s ease, filter .3s ease, transform .3s ease; }
+img[data-ph].is-loaded { opacity: 1; filter: none; transform: none; }
+
+/* ---- загрузка в кнопке ---- */
+.btn { position: relative; }
+.btn.is-loading, .btn.is-loading:disabled { opacity: 1; cursor: default; pointer-events: none; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.btn.is-loading .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* статусы заказов обновляются в фоне */
+.is-sync .badge { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
+
+/* ---- плавное закрытие окон ---- */
+.overlay { transition: opacity .25s ease; }
+.sheet { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+.overlay.is-leaving, .sheet.is-leaving { pointer-events: none; }
+.toast { transition: opacity .2s ease, transform .2s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  img[data-ph] { opacity: 1; filter: none; transform: none; }
+  .sk::after { display: none; }
+  .btn.is-loading .spin { animation: spin 1.6s linear infinite !important; } /* спиннер остаётся, иначе не видно, что идёт отправка */
+}

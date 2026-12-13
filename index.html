@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<style>html,body{background:#fff}</style>
 <title>Сыры&amp;Колбасы</title>
 <meta name="theme-color" content="#f2f0ec">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,10 +16,12 @@
 <link rel="stylesheet" href="styles.css?v=3">
 <link rel="stylesheet" href="tiles.css?v=9">
 <link rel="stylesheet" href="welcome.css?v=2">
+<link rel="stylesheet" href="polish.css?v=1">
 <!-- MAX Bridge: даёт window.WebApp внутри мессенджера. Вне MAX приложение работает как обычный сайт -->
 <script src="https://st.max.ru/js/max-web-app.js"></script>
 </head>
 <body>
+<div id="topbar" aria-hidden="true"></div>
 <div id="welcome" class="welcome" hidden></div>
 <div id="app">
 <header class="hero">
@@ -36,17 +39,17 @@
 
 <section class="panel">
 <div id="searchRow" class="search" hidden><input id="search" type="search" placeholder="Найти товар" autocomplete="off"></div>
-<button id="placeBar" class="placebar" data-action="open-place"></button>
-<div id="banners" class="banners"></div>
+<button id="placeBar" class="placebar" data-action="open-place"><span class="sk sk-place"></span></button>
+<div id="banners" class="banners"><span class="sk sk-banner"></span></div>
 </section>
 
 <nav id="circles" class="circles" aria-label="Категории" hidden></nav>
 
-<nav id="cats" class="cats" aria-label="Разделы"></nav>
+<nav id="cats" class="cats" aria-label="Разделы"><div class="sk-chips" aria-hidden="true"><span class="sk sk-chip"></span><span class="sk sk-chip"></span><span class="sk sk-chip"></span><span class="sk sk-chip"></span></div></nav>
 
-<main id="catalog" class="catalog"></main>
+<main id="catalog" class="catalog" aria-busy="true"><span class="sk sk-title"></span><div class="sk-grid"><div class="sk-tile"><span class="sk sk-img"></span><span class="sk sk-line"></span><span class="sk sk-line"></span></div><div class="sk-tile"><span class="sk sk-img"></span><span class="sk sk-line"></span><span class="sk sk-line"></span></div><div class="sk-tile"><span class="sk sk-img"></span><span class="sk sk-line"></span><span class="sk sk-line"></span></div><div class="sk-tile"><span class="sk sk-img"></span><span class="sk sk-line"></span><span class="sk sk-line"></span></div><div class="sk-tile"><span class="sk sk-img"></span><span class="sk sk-line"></span><span class="sk sk-line"></span></div><div class="sk-tile"><span class="sk sk-img"></span><span class="sk sk-line"></span><span class="sk sk-line"></span></div></div></main>
 <div id="empty" class="empty" hidden>Ничего не нашлось</div>
-<div id="loading" class="empty">Загружаем каталог…</div>
+<div id="loading" class="empty" hidden></div>
 </div>
 
 <nav id="tabbar" class="tabbar" aria-label="Навигация"></nav>
@@ -56,8 +59,8 @@
 
 <script src="config.js?v=8"></script>
 <script src="demo-data.js?v=27"></script>
-<script src="app.js?v=12"></script>
-<script src="checkout.js?v=7"></script>
+<script src="app.js?v=13"></script>
+<script src="checkout.js?v=8"></script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });</script>
 </body>
 </html>
