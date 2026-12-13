@@ -37,7 +37,7 @@ window.DEMO_DATA = {
     { group: 'Бакалея', name: 'Соусы', emoji: '🥫', image: 'img/categories/sousy.webp' },
     { group: 'Бакалея', name: 'Масло растительное', emoji: '🫒', image: 'img/categories/maslo.webp' },
     { group: 'Бакалея', name: 'Крупа', emoji: '🌾', image: 'img/categories/krupa.webp' },
-    { group: 'Бакалея', name: 'Приправы, специи', emoji: '🌶️', image: '' },
+    { group: 'Бакалея', name: 'Приправы, специи', emoji: '🌶️', image: 'img/categories/specii.webp' },
     { group: 'Бакалея', name: 'Макароны', emoji: '🍝', image: 'img/categories/makarony.webp' },
     { group: 'Бакалея', name: 'Соль, сахар', emoji: '🧂', image: 'img/categories/sol-sahar.webp' },
     { group: 'Бакалея', name: 'Мёд', emoji: '🍯', image: 'img/categories/med.webp' },
