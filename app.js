@@ -85,7 +85,7 @@
   // Ширина диапазона: по умолчанию 50 г (сыры), у товара можно задать span (пельмени — 100 г).
   function spanOf(p) { return (p && p.span) || W_SPAN; }
   function weightLabel(g, p) { return g + '–' + (g + spanOf(p)) + ' г'; }
-  function cutNote(p) { return p.category === 'Пельмени' ? 'Развесные, от 200 г' : 'Нарезка от 200 г'; }
+  function cutNote(p) { return /сыр/i.test(p.category) ? 'Нарезка от 200 г' : 'Развесные, от 200 г'; }
   function unitPrice(p, g) { return p.cut ? Math.round(p.price * (g + spanOf(p) / 2) / 1000) : p.price; } // по середине диапазона
   function validKey(key) { var p = product(keyId(key)); return !!(p && p.available && !!p.cut === !!keyGrams(key)); }
   function gramsInCart(id) {
