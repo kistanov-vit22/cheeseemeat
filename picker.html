@@ -54,7 +54,7 @@ h2{font-size:17px;margin:16px 0 8px}
 </main>
 <div id="bar" hidden><div>
   <div class="row"><span id="progress" class="muted"></span><b id="total" style="font-size:22px"></b></div>
-  <button id="copy" style="width:100%;margin-top:8px">Скопировать чек для клиента</button>
+  <div class="row" style="margin-top:8px"><button id="share" style="flex:1">Ссылка для клиента</button><button id="copy" class="ghost">Чек текстом</button></div>
 </div></div>
 <script src="demo-data.js"></script>
 <script>
@@ -177,10 +177,37 @@ $('#view').onclick=function(e){var el=e.target.closest('button');if(!el)return;
     if(!it)S.items.push({id:p.id,qty:0,range:'',done:false,none:false,grams:'',count:1});
     else if(!byWeight(p)){it.count++;it.none=false}
     save();var y=window.scrollY;render();window.scrollTo(0,y)}};
-$('#copy').onclick=function(){var b=this,t=receipt();
-  function ok(){b.textContent='Скопировано';setTimeout(function(){b.textContent='Скопировать чек для клиента'},1500)}
+function copyText(b,t,label){
+  function ok(){b.textContent='Скопировано';setTimeout(function(){b.textContent=label},1500)}
   function old(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();var r=document.execCommand('copy');a.remove();if(r)ok()}
-  if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,old);else old()};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(ok,old);else old()}
+$('#copy').onclick=function(){copyText(this,receipt(),'Чек текстом')};
+$('#share').onclick=function(){var b=this,label='Ссылка для клиента';
+  var n=S.items.filter(function(i){return !i.none&&byWeight(byId[i.id])&&!num(i.grams)}).length;
+  if(n){b.textContent='Сначала впиши граммы: '+n;setTimeout(function(){b.textContent=label},2000);return}
+  copyText(b,link(),label)};
+// ---------- страница клиента: только просмотр собранного заказа ----------
+function pack(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unpack(s){return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}
+function link(){var o={f:num(S.fee),i:[],m:[]};
+  S.items.forEach(function(it){var p=byId[it.id];if(it.none){o.m.push(p.id);return}
+    var a=byWeight(p)?num(it.grams):it.count;if(a)o.i.push([p.id,a,p.price,byWeight(p)?1:0,it.range||''])});
+  return location.href.split('#')[0]+'#v='+pack(o)}
+function clientView(code){
+  var h='';
+  try{var o=unpack(code),total=+o.f||0;
+    o.i.forEach(function(r){var p=byId[r[0]]||{name:'Товар'},a=+r[1]||0,price=+r[2]||0,w=+r[3],s=w?Math.round(price*a/1000):price*a;total+=s;
+      h+='<div class="box">'+(p.image?'<img class="thumb" alt="" src="'+esc(IMG+p.image)+'">':'')+'<div class="name">'+esc(p.name)+'</div><div class="muted">'+
+        (w?a+' г · '+money(price)+' за кг':a+' шт · '+money(price)+' за шт')+(r[4]?'<br>вы заказывали '+esc(r[4]):'')+'</div><div class="row"><span></span><b>'+money(s)+'</b></div></div>'});
+    if(o.m.length)h+='<div class="box warn"><b>Нет в наличии:</b><br>'+o.m.map(function(id){return esc((byId[id]||{name:'Товар'}).name)}).join('<br>')+'</div>';
+    if(+o.f)h+='<div class="box row"><span>Доставка</span><b>'+money(+o.f)+'</b></div>';
+    h+='<div class="box row" style="font-size:20px"><b>Итого</b><b>'+money(total)+'</b></div>';
+  }catch(e){h='<div class="box warn">Ссылка повреждена. Попросите прислать её ещё раз.</div>'}
+  document.body.style.paddingBottom='20px';
+  document.querySelector('main').innerHTML='<h1>Ваш заказ собран</h1>'+h;
+  document.title='Ваш заказ';$('#bar').hidden=true}
+window.addEventListener('hashchange',function(){location.reload()});
+if(location.hash.indexOf('#v=')===0){clientView(location.hash.slice(3));return}
 try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.items){d.items=d.items.filter(function(i){return byId[i.id]});S=d}}catch(e){}
 render();
 })();

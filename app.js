@@ -82,8 +82,11 @@
   var W_MIN = 200, W_MAX = 3000, W_STEP = 100, W_SPAN = 50;
   function keyId(key) { return String(key).split('@')[0]; }
   function keyGrams(key) { return Number(String(key).split('@')[1]) || 0; }
-  function weightLabel(g) { return g + '–' + (g + W_SPAN) + ' г'; }
-  function unitPrice(p, g) { return p.cut ? Math.round(p.price * (g + W_SPAN / 2) / 1000) : p.price; } // по середине диапазона
+  // Ширина диапазона: по умолчанию 50 г (сыры), у товара можно задать span (пельмени — 100 г).
+  function spanOf(p) { return (p && p.span) || W_SPAN; }
+  function weightLabel(g, p) { return g + '–' + (g + spanOf(p)) + ' г'; }
+  function cutNote(p) { return p.category === 'Пельмени' ? 'Развесные, от 200 г' : 'Нарезка от 200 г'; }
+  function unitPrice(p, g) { return p.cut ? Math.round(p.price * (g + spanOf(p) / 2) / 1000) : p.price; } // по середине диапазона
   function validKey(key) { var p = product(keyId(key)); return !!(p && p.available && !!p.cut === !!keyGrams(key)); }
   function gramsInCart(id) {
     var keys = Object.keys(state.cart);
@@ -105,7 +108,7 @@
     renderCartBar();
   }
   function weightStepper(id, g) {
-    return '<div class="stepper stepper--w"><button data-action="w-dec" data-id="' + esc(id) + '" aria-label="Меньше">−</button><span>' + weightLabel(g) + '</span><button data-action="w-inc" data-id="' + esc(id) + '" aria-label="Больше"' + (g >= W_MAX ? ' disabled' : '') + '>+</button></div>';
+    return '<div class="stepper stepper--w"><button data-action="w-dec" data-id="' + esc(id) + '" aria-label="Меньше">−</button><span>' + weightLabel(g, product(id)) + '</span><button data-action="w-inc" data-id="' + esc(id) + '" aria-label="Больше"' + (g >= W_MAX ? ' disabled' : '') + '>+</button></div>';
   }
 
   function cartLines() {
@@ -114,7 +117,7 @@
       var q = state.cart[key];
       if (!validKey(key) || !(q > 0)) return;
       var p = product(keyId(key)), g = keyGrams(key), price = unitPrice(p, g);
-      lines.push({ p: p, key: key, grams: g, weight: g ? weightLabel(g) : '', price: price, qty: q, sum: price * q });
+      lines.push({ p: p, key: key, grams: g, weight: g ? weightLabel(g, p) : '', price: price, qty: q, sum: price * q });
     });
     return lines;
   }
@@ -139,7 +142,7 @@
         description: String(r.description || ''), price: Number(r.price) || 0, weight: String(r.weight || ''),
         emoji: String(r.emoji || '🍽️'), image: String(r.image || ''),
         badge: String(r.badge || ''), oldPrice: Number(r.oldPrice) || 0,
-        cut: r.cut === true || String(r.cut).toLowerCase() === 'true',
+        cut: r.cut === true || String(r.cut).toLowerCase() === 'true', span: Number(r.span) || 0,
         available: !(r.available === false || String(r.available).toLowerCase() === 'false' || String(r.available) === '0' || String(r.available).toLowerCase() === 'нет'),
       };
     }).filter(function (p) { return p.id && p.name; });
@@ -257,7 +260,7 @@
       '<div class="card__img" data-action="open-product" data-id="' + esc(p.id) + '">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + (p.badge ? '<span class="pbadge">' + esc(p.badge) + '</span>' : '') + '</div>' +
       '<div class="card__body">' +
         '<div class="card__name" data-action="open-product" data-id="' + esc(p.id) + '">' + esc(p.name) + '</div>' +
-        '<div class="card__meta">' + (p.cut ? 'Нарезка от 200 г' : esc(p.weight)) + '</div>' +
+        '<div class="card__meta">' + (p.cut ? cutNote(p) : esc(p.weight)) + '</div>' +
         '<div class="card__foot"><span class="price">' + fmt(p.price) + (p.cut ? ' / кг' : '') + (p.oldPrice > p.price ? ' <s class="old">' + fmt(p.oldPrice) + '</s>' : '') + '</span><span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
       '</div></article>';
   }
@@ -459,7 +462,7 @@
     var p = product(id);
     if (!p) return;
     var body = '<div class="hero-img">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + '</div>' +
-      '<p class="muted" style="margin-bottom:6px">' + (p.cut ? 'Нарезка от 200 г' : esc(p.weight)) + '</p><p>' + esc(p.description) + '</p>';
+      '<p class="muted" style="margin-bottom:6px">' + (p.cut ? cutNote(p) : esc(p.weight)) + '</p><p>' + esc(p.description) + '</p>';
     var foot = '<div class="row"><span class="price" style="font-size:20px">' + fmt(p.price) + (p.cut ? ' / кг' : '') + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
     openSheet('product', p.name, body, foot);
   }
