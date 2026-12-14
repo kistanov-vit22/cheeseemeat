@@ -549,9 +549,6 @@ window.DEMO_DATA = {
     { id: 'z2', name: 'Спальные районы', price: 200, freeFrom: 2000, minOrder: 800, eta: '60–80 мин' },
     { id: 'z3', name: 'Пригород', price: 400, freeFrom: 3500, minOrder: 1200, eta: '90–120 мин' }
   ],
-  pickup: [
-    { id: 'k1', name: 'Магазин на Ленина', address: 'ул. Ленина, 10', hours: '10:00–22:00' },
-    { id: 'k2', name: 'Точка у метро', address: 'ул. Станционная, 2', hours: '10:00–21:00' }
-  ],
+  pickup: [],
   settings: {}
 };
