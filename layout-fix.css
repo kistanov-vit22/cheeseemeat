@@ -1,0 +1,2 @@
+/* Нижний отступ в окнах категорий: плашка корзины (fixed) больше не закрывает последний ряд товаров */
+.sheet--full .sheet__body:last-child { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
