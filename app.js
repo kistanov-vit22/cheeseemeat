@@ -84,9 +84,9 @@
   function keyGrams(key) { return Number(String(key).split('@')[1]) || 0; }
   // Ширина диапазона: по умолчанию 50 г (сыры), у товара можно задать span (пельмени — 100 г).
   function spanOf(p) { return (p && p.span) || W_SPAN; }
-  function weightLabel(g, p) { return g + '–' + (g + spanOf(p)) + ' г'; }
-  function cutNote(p) { return /сыр/i.test(p.category) ? 'Нарезка от 200 г' : 'Развесные, от 200 г'; }
-  function unitPrice(p, g) { return p.cut ? Math.round(p.price * (g + spanOf(p) / 2) / 1000) : p.price; } // по середине диапазона
+  function weightLabel(g, p) { if (p && p.weights) return g + ' г'; return g + '–' + (g + spanOf(p)) + ' г'; }
+  function cutNote(p) { if (p.weights) return 'Развесной: ' + p.weights.join(' / ') + ' г'; return /сыр/i.test(p.category) ? 'Нарезка от 200 г' : 'Развесные, от 200 г'; }
+  function unitPrice(p, g) { if (p.cut && p.weights) return Math.round(p.price * g / 1000); return p.cut ? Math.round(p.price * (g + spanOf(p) / 2) / 1000) : p.price; } // по середине диапазона
   function validKey(key) { var p = product(keyId(key)); return !!(p && p.available && !!p.cut === !!keyGrams(key)); }
   function gramsInCart(id) {
     var keys = Object.keys(state.cart);
@@ -96,6 +96,8 @@
   // g = 0 — убрать из корзины; строка остаётся на своём месте в списке
   function setWeight(id, g) {
     g = g < W_MIN ? 0 : Math.min(g, W_MAX);
+    var pw = product(id);
+    if (g && pw && pw.weights && pw.weights.length) { var wl = pw.weights, gg = wl[wl.length - 1]; for (var wi = 0; wi < wl.length; wi++) { if (wl[wi] >= g) { gg = wl[wi]; break; } } g = gg; }
     var next = {}, placed = false;
     Object.keys(state.cart).forEach(function (k) {
       if (keyId(k) !== id) next[k] = state.cart[k];
@@ -107,8 +109,19 @@
     renderQtyUI(id);
     renderCartBar();
   }
+  function maxW(id) { var p = product(id); return p && p.weights && p.weights.length ? p.weights[p.weights.length - 1] : W_MAX; }
+  function stepW(id, g, dir) {
+    var p = product(id);
+    if (p && p.weights && p.weights.length) {
+      var wl = p.weights, i;
+      if (dir > 0) { for (i = 0; i < wl.length; i++) if (wl[i] > g) return wl[i]; return wl[wl.length - 1]; }
+      for (i = wl.length - 1; i >= 0; i--) if (wl[i] < g) return wl[i];
+      return 0;
+    }
+    return dir > 0 ? (g ? g + W_STEP : W_MIN) : g - W_STEP;
+  }
   function weightStepper(id, g) {
-    return '<div class="stepper stepper--w"><button data-action="w-dec" data-id="' + esc(id) + '" aria-label="Меньше">−</button><span>' + weightLabel(g, product(id)) + '</span><button data-action="w-inc" data-id="' + esc(id) + '" aria-label="Больше"' + (g >= W_MAX ? ' disabled' : '') + '>+</button></div>';
+    return '<div class="stepper stepper--w"><button data-action="w-dec" data-id="' + esc(id) + '" aria-label="Меньше">−</button><span>' + weightLabel(g, product(id)) + '</span><button data-action="w-inc" data-id="' + esc(id) + '" aria-label="Больше"' + (g >= maxW(id) ? ' disabled' : '') + '>+</button></div>';
   }
 
   function cartLines() {
@@ -143,6 +156,7 @@
         emoji: String(r.emoji || '🍽️'), image: String(r.image || ''),
         badge: String(r.badge || ''), oldPrice: Number(r.oldPrice) || 0,
         cut: r.cut === true || String(r.cut).toLowerCase() === 'true', span: Number(r.span) || 0,
+        weights: Array.isArray(r.weights) ? r.weights.map(Number).filter(Boolean).sort(function (a, b) { return a - b; }) : null,
         available: !(r.available === false || String(r.available).toLowerCase() === 'false' || String(r.available) === '0' || String(r.available).toLowerCase() === 'нет'),
       };
     }).filter(function (p) { return p.id && p.name; });
@@ -660,8 +674,8 @@
       case 'add': setQty(id, 1); haptic('light'); break;
       case 'inc': setQty(id, (state.cart[id] || 0) + 1); haptic('select'); break;
       case 'dec': setQty(id, (state.cart[id] || 0) - 1); haptic('select'); break;
-      case 'w-inc': var wg = gramsInCart(id); setWeight(id, wg ? wg + W_STEP : W_MIN); haptic(wg ? 'select' : 'light'); break;
-      case 'w-dec': setWeight(id, gramsInCart(id) - W_STEP); haptic('select'); break;
+      case 'w-inc': var wg = gramsInCart(id); setWeight(id, stepW(id, wg, 1)); haptic(wg ? 'select' : 'light'); break;
+      case 'w-dec': setWeight(id, stepW(id, gramsInCart(id), -1)); haptic('select'); break;
       case 'open-product': openProduct(id); break;
       case 'open-cat': openCategory(el.dataset.cat); break;
       case 'open-cart': openCart(); break;
