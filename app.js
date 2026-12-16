@@ -152,12 +152,12 @@
     var catalog = (d.catalog || []).map(function (r) {
       return {
         id: String(r.id), category: String(r.category || 'Другое'), name: String(r.name || ''),
-        description: String(r.description || ''), price: Number(r.price) || 0, weight: String(r.weight || ''),
+        description: String(r.description || ''), pricePending: r.price === null, price: Number(r.price) || 0, weight: String(r.weight || ''),
         emoji: String(r.emoji || '🍽️'), image: String(r.image || ''),
         badge: String(r.badge || ''), oldPrice: Number(r.oldPrice) || 0,
         cut: r.cut === true || String(r.cut).toLowerCase() === 'true', span: Number(r.span) || 0,
         weights: Array.isArray(r.weights) ? r.weights.map(Number).filter(Boolean).sort(function (a, b) { return a - b; }) : null,
-        available: !(r.available === false || String(r.available).toLowerCase() === 'false' || String(r.available) === '0' || String(r.available).toLowerCase() === 'нет'),
+        available: r.price !== null && !(r.available === false || String(r.available).toLowerCase() === 'false' || String(r.available) === '0' || String(r.available).toLowerCase() === 'нет'),
       };
     }).filter(function (p) { return p.id && p.name; });
     var cats = (d.categories || []).map(function (c) {
@@ -236,6 +236,7 @@
   }
 
   function qtyControl(p) {
+    if (p.pricePending) return '';
     if (!canOrder()) return '<button class="btn btn--sm btn--ghost" data-action="open-mode">Заказать</button>';
     if (!p.available) return '<span class="muted">Нет в наличии</span>';
     if (p.cut) {
@@ -275,7 +276,7 @@
       '<div class="card__body">' +
         '<div class="card__name" data-action="open-product" data-id="' + esc(p.id) + '">' + esc(p.name) + '</div>' +
         '<div class="card__meta">' + (p.cut ? cutNote(p) : esc(p.weight)) + '</div>' +
-        '<div class="card__foot"><span class="price">' + fmt(p.price) + (p.cut ? ' / кг' : '') + (p.oldPrice > p.price ? ' <s class="old">' + fmt(p.oldPrice) + '</s>' : '') + '</span><span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
+        '<div class="card__foot"><span class="price">' + (p.pricePending ? 'Цена уточняется' : fmt(p.price) + (p.cut ? ' / кг' : '')) + (p.oldPrice > p.price ? ' <s class="old">' + fmt(p.oldPrice) + '</s>' : '') + '</span><span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
       '</div></article>';
   }
 
@@ -477,7 +478,7 @@
     if (!p) return;
     var body = '<div class="hero-img">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + '</div>' +
       '<p class="muted" style="margin-bottom:6px">' + (p.cut ? cutNote(p) : esc(p.weight)) + '</p><p>' + esc(p.description) + '</p>';
-    var foot = '<div class="row"><span class="price" style="font-size:20px">' + fmt(p.price) + (p.cut ? ' / кг' : '') + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
+    var foot = '<div class="row"><span class="price" style="font-size:20px">' + (p.pricePending ? 'Цена уточняется' : fmt(p.price) + (p.cut ? ' / кг' : '')) + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
     openSheet('product', p.name, body, foot);
   }
 
