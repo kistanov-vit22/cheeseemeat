@@ -20,7 +20,7 @@ window.DEMO_DATA = {
     { group: 'Деликатесы мясные', name: 'Мясные деликатесы 650 ₽/кг', emoji: '🍖', image: 'img/categories/kopchenye-delikatesy.webp' },
     { group: 'Деликатесы мясные', name: 'Мясные деликатесы 900 ₽/кг', emoji: '🍖', image: 'img/categories/kopchenye-delikatesy.webp' },
     { group: 'Деликатесы мясные', name: 'Мясные деликатесы 600 ₽/кг', emoji: '🍖', image: 'img/categories/kopchenye-delikatesy.webp' },
-    { group: 'Деликатесы мясные', name: 'Продукция из мяса птицы', emoji: '🍗', image: '' },
+    { group: 'Птица', name: 'Продукция из мяса птицы', emoji: '🍗', image: '' },
     { group: 'Деликатесы мясные', name: 'Сырокопчёное мясо', emoji: '🥓', image: 'img/categories/kopchenye-delikatesy.webp' },
     { group: 'Сало, шпик, грудинка', name: 'Сало, шпик, грудинка', emoji: '🥓', image: 'img/categories/salo-i-shpik.webp' },
     { group: 'Сыры', name: 'Сыры с добавками', emoji: '🧀', image: 'img/categories/syry-s-dobavkami.webp' },
