@@ -84,8 +84,8 @@
   function keyGrams(key) { return Number(String(key).split('@')[1]) || 0; }
   // Ширина диапазона: по умолчанию 50 г (сыры), у товара можно задать span (пельмени — 100 г).
   function spanOf(p) { return (p && p.span) || W_SPAN; }
-  function weightLabel(g, p) { if (p && p.weights) return g + ' г'; return g + '–' + (g + spanOf(p)) + ' г'; }
-  function cutNote(p) { if (p.weights) return 'Развесной: ' + p.weights.join(' / ') + ' г'; return /сыр/i.test(p.category) ? 'Нарезка от 200 г' : 'Развесные, от 200 г'; }
+  function weightLabel(g, p) { if (p && p.weights) return (g >= 500 && g % 500 === 0) ? String(g / 1000).replace('.', ',') + ' кг' : g + ' г'; return g + '–' + (g + spanOf(p)) + ' г'; }
+  function cutNote(p) { if (p.weights) return p.weights.length > 4 && p.weights.every(function (w) { return w % 500 === 0; }) ? 'Развесной: от ' + String(p.weights[0] / 1000).replace('.', ',') + ' до ' + String(p.weights[p.weights.length - 1] / 1000).replace('.', ',') + ' кг, шаг 0,5 кг' : 'Развесной: ' + p.weights.join(' / ') + ' г'; return /сыр/i.test(p.category) ? 'Нарезка от 200 г' : 'Развесные, от 200 г'; }
   // Штучный товар с ценой за кг и примерным весом штуки (piece: [от, до] в граммах): цену показываем вилкой, в корзине считаем по середине.
   function pieceOf(p) { return p && !p.cut && p.piece && p.piece.length ? p.piece : null; }
   function pieceGrams(p) { var a = pieceOf(p), lo = a[0], hi = a[a.length - 1]; return lo === hi ? lo + ' г' : lo + '–' + hi + ' г'; }
@@ -101,7 +101,7 @@
   }
   // g = 0 — убрать из корзины; строка остаётся на своём месте в списке
   function setWeight(id, g) {
-    g = g < W_MIN ? 0 : Math.min(g, W_MAX);
+    g = g < W_MIN ? 0 : Math.min(g, maxW(id));
     var pw = product(id);
     if (g && pw && pw.weights && pw.weights.length) { var wl = pw.weights, gg = wl[wl.length - 1]; for (var wi = 0; wi < wl.length; wi++) { if (wl[wi] >= g) { gg = wl[wi]; break; } } g = gg; }
     var next = {}, placed = false;
