@@ -67,7 +67,7 @@ window.DEMO_DATA = {
     { group: 'Яйцо', name: 'Яйцо куриное', emoji: '🥚', image: 'img/categories/yaytso.webp' },
   ],
   catalog: [
-    { id: 'pDaily494', category: 'Сосиски и сардельки', name: 'Шпикачки Назарово', description: 'Цена за 1 кг, вес уточним при сборке.', price: 500, weight: '1 кг', cut: true, span: 100, image: 'Шпикачки Назарово.png', available: true },
+    { id: 'pDaily494', category: 'Сосиски и сардельки', name: 'Шпикачки Назарово', description: 'Цена за 1 кг, вес уточним при сборке.', price: 500, weight: '1 кг', cut: true, span: 100, image: 'img/products/v248-shpikachki-nazarovo.webp', available: true },
     { id: 'pDaily496', category: 'Прочие полуфабрикаты', name: 'Шарики с курочкой и сыром', description: 'Цена за 1 кг, вес уточним при сборке.', price: 420, weight: '1 кг', cut: true, weights: [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000], image: 'Шарики с курочкой и сыром.png', available: true },
     { id: 'pDaily497', category: 'Котлеты/биточки', name: 'Котлеты с ветчиной и сыром', description: 'Цена за 1 кг, вес уточним при сборке.', price: 700, weight: '1 кг', cut: true, weights: [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000], image: 'Котлеты с ветчиной и сыром на тарелке.jpg', available: true },
     { id: 'pDaily505', category: 'Копчёные колбасы', name: 'Колбаса «Домашняя»', description: 'Цена за 1 кг, вес уточним при сборке.', price: 820, weight: '1 кг', cut: true, span: 100, image: 'Колбаса «Домашняя».png', available: true },
