@@ -86,7 +86,13 @@
   function spanOf(p) { return (p && p.span) || W_SPAN; }
   function weightLabel(g, p) { if (p && p.weights) return g + ' г'; return g + '–' + (g + spanOf(p)) + ' г'; }
   function cutNote(p) { if (p.weights) return 'Развесной: ' + p.weights.join(' / ') + ' г'; return /сыр/i.test(p.category) ? 'Нарезка от 200 г' : 'Развесные, от 200 г'; }
-  function unitPrice(p, g) { if (p.cut && p.weights) return Math.round(p.price * g / 1000); return p.cut ? Math.round(p.price * (g + spanOf(p) / 2) / 1000) : p.price; } // по середине диапазона
+  // Штучный товар с ценой за кг и примерным весом штуки (piece: [от, до] в граммах): цену показываем вилкой, в корзине считаем по середине.
+  function pieceOf(p) { return p && !p.cut && p.piece && p.piece.length ? p.piece : null; }
+  function pieceGrams(p) { var a = pieceOf(p), lo = a[0], hi = a[a.length - 1]; return lo === hi ? lo + ' г' : lo + '–' + hi + ' г'; }
+  function pieceRange(p) { var a = pieceOf(p), lo = a[0], hi = a[a.length - 1], pl = Math.round(p.price * lo / 1000); return lo === hi ? '≈ ' + fmt(pl) : '≈ ' + pl.toLocaleString('ru-RU') + '–' + fmt(p.price * hi / 1000); }
+  function priceText(p) { return pieceOf(p) ? pieceRange(p) + ' / шт' : priceText(p); }
+  function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:8px">Цена за 1 кг — ' + fmt(p.price) + '. Вес штуки ≈ ' + pieceGrams(p) + ', он может отличаться, поэтому точную стоимость уточним при взвешивании.</p>' : ''; }
+  function unitPrice(p, g) { if (pieceOf(p)) return Math.round(p.price * (p.piece[0] + p.piece[p.piece.length - 1]) / 2000); if (p.cut && p.weights) return Math.round(p.price * g / 1000); return p.cut ? Math.round(p.price * (g + spanOf(p) / 2) / 1000) : p.price; } // по середине диапазона
   function validKey(key) { var p = product(keyId(key)); return !!(p && p.available && !!p.cut === !!keyGrams(key)); }
   function gramsInCart(id) {
     var keys = Object.keys(state.cart);
@@ -130,12 +136,12 @@
       var q = state.cart[key];
       if (!validKey(key) || !(q > 0)) return;
       var p = product(keyId(key)), g = keyGrams(key), price = unitPrice(p, g);
-      lines.push({ p: p, key: key, grams: g, weight: g ? weightLabel(g, p) : '', price: price, qty: q, sum: price * q });
+      lines.push({ p: p, key: key, grams: g, weight: g ? weightLabel(g, p) : (pieceOf(p) ? '≈ ' + pieceGrams(p) : ''), piece: !!pieceOf(p), price: price, qty: q, sum: price * q });
     });
     return lines;
   }
   function cartTotal() { return cartLines().reduce(function (s, l) { return s + l.sum; }, 0); }
-  function approx() { return cartLines().some(function (l) { return l.grams; }) ? '≈ ' : ''; }
+  function approx() { return cartLines().some(function (l) { return l.grams || l.piece; }) ? '≈ ' : ''; }
   function cartCount() { return cartLines().reduce(function (s, l) { return s + l.qty; }, 0); }
   function saveCart() { store('cart', state.cart); }
   function setQty(id, qty) {
@@ -156,6 +162,7 @@
         emoji: String(r.emoji || '🍽️'), image: String(r.image || ''),
         badge: String(r.badge || ''), oldPrice: Number(r.oldPrice) || 0,
         cut: r.cut === true || String(r.cut).toLowerCase() === 'true', span: Number(r.span) || 0,
+        piece: Array.isArray(r.piece) ? r.piece.map(Number).filter(Boolean).sort(function (a, b) { return a - b; }) : null,
         weights: Array.isArray(r.weights) ? r.weights.map(Number).filter(Boolean).sort(function (a, b) { return a - b; }) : null,
         available: r.price !== null && !(r.available === false || String(r.available).toLowerCase() === 'false' || String(r.available) === '0' || String(r.available).toLowerCase() === 'нет'),
       };
@@ -275,8 +282,8 @@
       '<div class="card__img" data-action="open-product" data-id="' + esc(p.id) + '">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + (p.badge ? '<span class="pbadge">' + esc(p.badge) + '</span>' : '') + '</div>' +
       '<div class="card__body">' +
         '<div class="card__name" data-action="open-product" data-id="' + esc(p.id) + '">' + esc(p.name) + '</div>' +
-        '<div class="card__meta">' + (p.cut ? cutNote(p) : esc(p.weight)) + '</div>' +
-        '<div class="card__foot"><span class="price">' + (p.pricePending ? 'Цена уточняется' : fmt(p.price) + (p.cut ? ' / кг' : '')) + (p.oldPrice > p.price ? ' <s class="old">' + fmt(p.oldPrice) + '</s>' : '') + '</span><span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
+        '<div class="card__meta">' + (p.cut ? cutNote(p) : pieceOf(p) ? '1 шт ≈ ' + pieceGrams(p) : esc(p.weight)) + '</div>' +
+        '<div class="card__foot"><span class="price">' + (p.pricePending ? 'Цена уточняется' : priceText(p)) + (p.oldPrice > p.price ? ' <s class="old">' + fmt(p.oldPrice) + '</s>' : '') + '</span><span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
       '</div></article>';
   }
 
@@ -478,7 +485,7 @@
     if (!p) return;
     var body = '<div class="hero-img">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + '</div>' +
       '<p class="muted" style="margin-bottom:6px">' + (p.cut ? cutNote(p) : esc(p.weight)) + '</p><p>' + esc(p.description) + '</p>';
-    var foot = '<div class="row"><span class="price" style="font-size:20px">' + (p.pricePending ? 'Цена уточняется' : fmt(p.price) + (p.cut ? ' / кг' : '')) + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
+    var foot = '<div class="row"><span class="price" style="font-size:20px">' + (p.pricePending ? 'Цена уточняется' : priceText(p)) + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
     openSheet('product', p.name, body, foot);
   }
 
@@ -487,14 +494,14 @@
     var lines = cartLines();
     if (!lines.length) return '<div class="empty">Корзина пуста</div>';
     return lines.map(function (l) {
-      return '<div class="line row"><div><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? fmt(l.p.price) + ' / кг' : fmt(l.p.price) + ' · ' + esc(l.p.weight)) + '</div></div>' +
+      return '<div class="line row"><div><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? fmt(l.p.price) + ' / кг' : l.piece ? fmt(l.p.price) + ' / кг · 1 шт ≈ ' + pieceGrams(l.p) : fmt(l.p.price) + ' · ' + esc(l.p.weight)) + '</div></div>' +
         '<div style="text-align:right">' + (l.grams ? weightStepper(l.p.id, l.grams) : '<div class="stepper"><button data-action="dec" data-id="' + esc(l.key) + '">−</button><span>' + l.qty + '</span><button data-action="inc" data-id="' + esc(l.key) + '">+</button></div>') +
-        '<div class="price" style="margin-top:4px">' + (l.grams ? '≈ ' : '') + fmt(l.sum) + '</div></div></div>';
+        '<div class="price" style="margin-top:4px">' + (l.grams || l.piece ? '≈ ' : '') + fmt(l.sum) + '</div></div></div>';
     }).join('');
   }
   function cartSheetFoot() {
     if (!cartLines().length) return '';
-    return '<div class="row big"><span>Итого за товары</span><b class="price">' + approx() + fmt(cartTotal()) + '</b></div>' +
+    return (approx() ? '<p class="muted" style="margin:0 0 8px;font-size:13px">Сумма примерная: точную стоимость уточним при взвешивании.</p>' : '') + '<div class="row big"><span>Итого за товары</span><b class="price">' + approx() + fmt(cartTotal()) + '</b></div>' +
       '<button class="btn" data-action="checkout">Оформить заказ</button>' +
       '<button class="btn btn--ghost" data-action="clear-cart">Очистить корзину</button>';
   }
