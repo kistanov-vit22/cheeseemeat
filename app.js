@@ -85,7 +85,7 @@
   // Ширина диапазона: по умолчанию 50 г (сыры), у товара можно задать span (пельмени — 100 г).
   function spanOf(p) { return (p && p.span) || W_SPAN; }
   function weightLabel(g, p) { if (p && p.weights) return (g >= 500 && g % 500 === 0) ? String(g / 1000).replace('.', ',') + ' кг' : g + ' г'; return g + '–' + (g + spanOf(p)) + ' г'; }
-  function cutNote(p) { if (p.weights) return p.weights.length > 4 && p.weights.every(function (w) { return w % 500 === 0; }) ? 'Развесной: от ' + String(p.weights[0] / 1000).replace('.', ',') + ' до ' + String(p.weights[p.weights.length - 1] / 1000).replace('.', ',') + ' кг, шаг 0,5 кг' : 'Развесной: ' + p.weights.join(' / ') + ' г'; return /сыр/i.test(p.category) ? 'Нарезка от 200 г' : 'Развесные, от 200 г'; }
+  function cutNote(p) { if (p.weights) return p.weights.length > 4 && p.weights.every(function (w) { return w % 500 === 0; }) ? 'Развесной: от ' + String(p.weights[0] / 1000).replace('.', ',') + ' до ' + String(p.weights[p.weights.length - 1] / 1000).replace('.', ',') + ' кг, шаг 0,5 кг' : 'Развесной: ' + p.weights.join(' / ') + ' г'; return /сыр/i.test(p.category) ? 'Нарезка от ' + (p.wmin || 200) + ' г' : 'Развесные, от ' + (p.wmin || 200) + ' г'; }
   // Штучный товар с ценой за кг и примерным весом штуки (piece: [от, до] в граммах): цену показываем вилкой, в корзине считаем по середине.
   function pieceOf(p) { return p && !p.cut && p.piece && p.piece.length ? p.piece : null; }
   function pieceGrams(p) { var a = pieceOf(p), lo = a[0], hi = a[a.length - 1]; return lo === hi ? lo + ' г' : lo + '–' + hi + ' г'; }
@@ -102,7 +102,7 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
   }
   // g = 0 — убрать из корзины; строка остаётся на своём месте в списке
   function setWeight(id, g) {
-    g = g < W_MIN ? 0 : Math.min(g, maxW(id));
+    var pm = product(id); g = g < ((pm && pm.wmin) || W_MIN) ? 0 : Math.min(g, maxW(id));
     var pw = product(id);
     if (g && pw && pw.weights && pw.weights.length) { var wl = pw.weights, gg = wl[wl.length - 1]; for (var wi = 0; wi < wl.length; wi++) { if (wl[wi] >= g) { gg = wl[wi]; break; } } g = gg; }
     var next = {}, placed = false;
@@ -116,7 +116,7 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     renderQtyUI(id);
     renderCartBar();
   }
-  function maxW(id) { var p = product(id); return p && p.weights && p.weights.length ? p.weights[p.weights.length - 1] : W_MAX; }
+  function maxW(id) { var p = product(id); return p && p.weights && p.weights.length ? p.weights[p.weights.length - 1] : (p && p.wmax) || W_MAX; }
   function stepW(id, g, dir) {
     var p = product(id);
     if (p && p.weights && p.weights.length) {
@@ -125,7 +125,7 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
       for (i = wl.length - 1; i >= 0; i--) if (wl[i] < g) return wl[i];
       return 0;
     }
-    return dir > 0 ? (g ? g + W_STEP : W_MIN) : g - W_STEP;
+    var st = (p && p.wstep) || W_STEP, mn = (p && p.wmin) || W_MIN; return dir > 0 ? (g ? g + st : mn) : g - st;
   }
   function weightStepper(id, g) {
     return '<div class="stepper stepper--w"><button data-action="w-dec" data-id="' + esc(id) + '" aria-label="Меньше">−</button><span>' + weightLabel(g, product(id)) + '</span><button data-action="w-inc" data-id="' + esc(id) + '" aria-label="Больше"' + (g >= maxW(id) ? ' disabled' : '') + '>+</button></div>';
@@ -167,7 +167,7 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
         description: String(r.description || ''), pricePending: r.price === null, price: Number(r.price) || 0, weight: String(r.weight || ''),
         emoji: String(r.emoji || '🍽️'), image: String(r.image || ''),
         badge: String(r.badge || ''), oldPrice: Number(r.oldPrice) || 0,
-        cut: r.cut === true || String(r.cut).toLowerCase() === 'true', span: Number(r.span) || 0,
+        cut: r.cut === true || String(r.cut).toLowerCase() === 'true', span: Number(r.span) || 0, wmin: Number(r.wmin) || 0, wstep: Number(r.wstep) || 0, wmax: Number(r.wmax) || 0,
         piece: Array.isArray(r.piece) ? r.piece.map(Number).filter(Boolean).sort(function (a, b) { return a - b; }) : null,
         weights: Array.isArray(r.weights) ? r.weights.map(Number).filter(Boolean).sort(function (a, b) { return a - b; }) : null,
         available: r.price !== null && !(r.available === false || String(r.available).toLowerCase() === 'false' || String(r.available) === '0' || String(r.available).toLowerCase() === 'нет'),
