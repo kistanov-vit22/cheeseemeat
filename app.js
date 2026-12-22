@@ -156,7 +156,12 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
   // ---------- загрузка данных ----------
   function normalize(d) {
     d = d || {};
-    var catalog = (d.catalog || []).map(function (r) {
+    var rows = [];
+    (d.catalog || []).forEach(function (r) {
+      if (r && Array.isArray(r.categories) && r.categories.length) r.categories.forEach(function (c) { var x = {}; for (var k in r) x[k] = r[k]; x.category = c; rows.push(x); });
+      else rows.push(r);
+    });
+    var catalog = rows.map(function (r) {
       return {
         id: String(r.id), category: String(r.category || 'Другое'), name: String(r.name || ''),
         description: String(r.description || ''), pricePending: r.price === null, price: Number(r.price) || 0, weight: String(r.weight || ''),
@@ -365,7 +370,7 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     var q = state.query.trim().toLowerCase(), el = $('#catalog'), html = '', shown = 0;
     $('#cats').hidden = !!q;
     if (q) {
-      var items = state.data.catalog.filter(function (p) { return (p.name + ' ' + p.description).toLowerCase().indexOf(q) >= 0; });
+      var seenQ = {}, items = state.data.catalog.filter(function (p) { if (seenQ[p.id] || (p.name + ' ' + p.description).toLowerCase().indexOf(q) < 0) return false; seenQ[p.id] = true; return true; });
       shown = items.length;
       html = '<section class="section"><div class="grid">' + items.map(cardHTML).join('') + '</div></section>';
     } else {
