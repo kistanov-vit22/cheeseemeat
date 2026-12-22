@@ -90,7 +90,7 @@
   function pieceOf(p) { return p && !p.cut && p.piece && p.piece.length ? p.piece : null; }
   function pieceGrams(p) { var a = pieceOf(p), lo = a[0], hi = a[a.length - 1]; return lo === hi ? lo + ' г' : lo + '–' + hi + ' г'; }
   function pieceRange(p) { var a = pieceOf(p), lo = a[0], hi = a[a.length - 1], pl = Math.round(p.price * lo / 1000); return lo === hi ? '≈ ' + fmt(pl) : '≈ ' + pl.toLocaleString('ru-RU') + '–' + fmt(p.price * hi / 1000); }
-  function priceText(p) { return pieceOf(p) ? pieceRange(p) + ' / шт' : fmt(p.price) + (p.cut ? ' / кг' : ''); }
+  function priceText(p) { return fmt(p.price) + (p.cut || pieceOf(p) ? ' / кг' : ''); }
   function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:8px">Цена за 1 кг — ' + fmt(p.price) + '. Вес штуки ≈ ' + pieceGrams(p) + ', он может отличаться, поэтому точную стоимость уточним при взвешивании.</p>' : ''; }
   function unitPrice(p, g) { if (pieceOf(p)) return Math.round(p.price * (p.piece[0] + p.piece[p.piece.length - 1]) / 2000); if (p.cut && p.weights) return Math.round(p.price * g / 1000); return p.cut ? Math.round(p.price * (g + spanOf(p) / 2) / 1000) : p.price; } // по середине диапазона
   function validKey(key) { var p = product(keyId(key)); return !!(p && p.available && !!p.cut === !!keyGrams(key)); }
