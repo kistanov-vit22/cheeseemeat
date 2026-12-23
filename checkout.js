@@ -35,7 +35,9 @@
     if (i === 1) return 'Завтра';
     return dayDate(i).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
   }
+  // Доставка только вечером (CFG.eveningOnly): выбирают день, часов не обещаем. На сегодня принимаем до eveningUntil.
   function slotsFor(i) {
+    if (CFG.eveningOnly) return [{ label: 'вечером', ok: i > 0 || new Date().getHours() < CFG.eveningUntil }];
     var now = Date.now(), base = dayDate(i), step = CFG.slotMinutes, out = [];
     for (var m = CFG.openHour * 60; m + step <= CFG.closeHour * 60; m += step) {
       var start = base.getTime() + m * 60000;
@@ -84,7 +86,8 @@
       name: name, phone: U.formatPhone(profile.phone || ''), address: profile.address || pl.address || '', flat: profile.flat || '', comment: '',
       hasDelivery: hasDelivery, hasPickup: hasPickup, sending: false
     };
-    if (co.day === 0 && slotsFor(0).some(function (x) { return x.ok; })) co.slot = 'asap'; // по умолчанию «как можно скорее»
+    if (CFG.eveningOnly) co.slot = 'asap'; // сервер понимает только «asap» или часы, «вечером» дописываем в комментарий
+    else if (co.day === 0 && slotsFor(0).some(function (x) { return x.ok; })) co.slot = 'asap'; // по умолчанию «как можно скорее»
     var body =
       '<div class="seg" id="co-seg"></div>' +
       '<div class="field" data-f="name"><label for="co-name">Имя</label><input id="co-name" autocomplete="name" maxlength="60" enterkeyhint="next" value="' + esc(co.name) + '"></div>' +
@@ -92,7 +95,7 @@
       (IN_MAX ? '<button type="button" class="btn btn--max" data-action="co-phone">' + MAX_LOGO + '<span>Подставить номер из MAX</span></button>' : '') + '</div>' +
       '<div id="co-dyn"></div>' +
       '<div class="field"><span class="lbl">День</span><div class="slots" id="co-days"></div></div>' +
-      '<div class="field" data-f="slot"><span class="lbl">Время</span><div class="slots" id="co-slots"></div></div>' +
+      (CFG.eveningOnly ? '<p class="hint hint--day">' + esc(CFG.eveningText) + '</p>' : '<div class="field" data-f="slot"><span class="lbl">Время</span><div class="slots" id="co-slots"></div></div>') +
       '<div class="field"><label for="co-comment">Комментарий</label><textarea id="co-comment" maxlength="300" placeholder="Пожелания к заказу или курьеру"></textarea></div>' +
       '<div class="totals" id="co-totals"></div>';
     var foot = '<div class="err" id="co-err" hidden></div><button class="btn" id="co-submit" data-action="co-submit">Заказать</button>';
@@ -187,7 +190,7 @@
       var z = zone();
       if (z) {
         var bits = [];
-        if (z.eta) bits.push('Время доставки: ' + esc(z.eta));
+        if (z.eta && !CFG.eveningOnly) bits.push('Время доставки: ' + esc(z.eta));
         if (Number(z.minOrder)) bits.push('Минимальный заказ: ' + fmt(z.minOrder));
         if (Number(z.freeFrom)) bits.push('Бесплатно от ' + fmt(z.freeFrom));
         if (bits.length) html += '<p class="hint">' + bits.join(' · ') + '</p>';
@@ -209,7 +212,7 @@
     var el = $('#co-days'); if (!el) return;
     var html = '';
     for (var i = 0; i < CFG.daysAhead; i++) {
-      html += '<button type="button" class="slot' + (co.day === i ? ' is-on' : '') + '" data-action="co-day" data-i="' + i + '">' + esc(dayLabel(i)) + '</button>';
+      html += '<button type="button" class="slot' + (co.day === i ? ' is-on' : '') + '"' + (CFG.eveningOnly && !slotsFor(i)[0].ok ? ' disabled' : '') + ' data-action="co-day" data-i="' + i + '">' + esc(dayLabel(i)) + '</button>';
     }
     el.innerHTML = html;
   }
@@ -275,6 +278,7 @@
       need(U.isStreet(co.address), 'address', 'Укажите улицу и номер дома, например: 9 Мая, 58');
     } else need(!!co.pickupId, 'point', 'Выберите, где забрать заказ');
     need(!!co.slot, 'slot', 'Выберите время');
+    if (CFG.eveningOnly && !slotsFor(co.day)[0].ok) { co.day = firstDayWithSlots(); renderDays(); return 'На сегодня заказы уже не принимаем. Поставили следующий день, проверьте и отправьте ещё раз'; }
     if (!A.cartLines().length) return 'В корзине нет товаров';
     if (fields) {
       var first = document.querySelector('.is-bad'), inp = first.querySelector('input, select');
@@ -290,10 +294,10 @@
   // Вес нарезки дублируем в комментарий: так он дойдёт до магазина при любой версии скрипта приёма заказов.
   function orderComment() {
     var cut = A.cartLines().filter(function (l) { return l.grams; });
-    var text = co.comment.trim();
+    var text = [CFG.eveningOnly ? 'Доставка вечером.' : '', co.comment.trim()].filter(Boolean).join(' ');
     if (!cut.length) return text;
     var list = cut.map(function (l) { return l.p.name.replace(/^Сыр /, '') + ' ' + l.weight + (l.qty > 1 ? ' ×' + l.qty : ''); }).join('; ');
-    return 'ВЕС: ' + list + '. Итого с весом ≈ ' + calc().total + ' ₽' + (text ? '\n' + text : '');
+    return (text ? text + '\n' : '') + 'ВЕС: ' + list + '. Итого с весом ≈ ' + calc().total + ' ₽';
   }
 
   function fullAddress() {
@@ -314,7 +318,7 @@
   }
 
   function slotText() {
-    return dayLabel(co.day).toLowerCase() + ', ' + (co.slot === 'asap' ? 'как можно скорее' : co.slot);
+    return dayLabel(co.day).toLowerCase() + ', ' + (CFG.eveningOnly ? 'вечером' : co.slot === 'asap' ? 'как можно скорее' : co.slot);
   }
 
   function localOrder(id, token, serverOrder) {
