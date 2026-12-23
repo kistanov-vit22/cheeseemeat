@@ -32,11 +32,13 @@
   // ---------- поиск ----------
   var ENDING = /(иями|ями|ами|ого|его|ому|ему|ыми|ими|ые|ие|ый|ий|ой|ая|яя|ое|ее|ую|юю|ых|их|ов|ев|ей|ах|ях|ам|ям|ом|ем|ы|и|а|я|о|е|у|ю|ь)$/;
   // слова, у которых общее правило даёт чужую основу: «сало» находило бы салями и салат
-  var SALO = /^сал(о|а|у|ом|е)$/, SGUSH = /^сгущен/;
+  var SALO = /^сал(о|а|у|ом|е)$/, SGUSH = /^сгущ/, GRECH = /^греч(ь?к|н)/;
   function stem(w) {
     if (SALO.test(w)) return 'сало';
     if (w === 'салями') return w;
+    if (/^сир(а|ы|у|ом)?$/.test(w)) return 'сыр';
     if (SGUSH.test(w)) return 'сгущ'; // сгущёнка и сгущённое молоко
+    if (GRECH.test(w)) return 'греч'; // гречка и гречневая крупа
     if (w.length < 4) return w;
     var s = w.replace(ENDING, '');
     return s.length >= 3 ? s : w;
@@ -65,6 +67,48 @@
     return s && score(words(query)[0], words(name)[0]) === 2 ? s + 5 : s;
   }
 
+  // ---------- опечатки ----------
+  // Буквы, которые путают на слух, считаем за пол-ошибки, пропущенный мягкий знак и сдвоенную букву тоже.
+  var ALIKE = ['оа', 'ео', 'еиэя', 'ыи', 'ую', 'бп', 'дт', 'гк', 'зс', 'вф', 'жш', 'шщ', 'чщ', 'цсз'];
+  function swapCost(a, b) {
+    if (a === b) return 0;
+    return ALIKE.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; }) ? 0.5 : 1;
+  }
+  function skipCost(s, i) { return /[ьъ]/.test(s.charAt(i)) || s.charAt(i) === s.charAt(i - 1) ? 0.5 : 1; }
+  function distance(a, b) {
+    var d = [[0]], i, j;
+    for (i = 1; i <= a.length; i++) d[i] = [d[i - 1][0] + skipCost(a, i - 1)];
+    for (j = 1; j <= b.length; j++) d[0][j] = d[0][j - 1] + skipCost(b, j - 1);
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++) {
+      var v = Math.min(d[i - 1][j - 1] + swapCost(a.charAt(i - 1), b.charAt(j - 1)), d[i - 1][j] + skipCost(a, i - 1), d[i][j - 1] + skipCost(b, j - 1));
+      if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) v = Math.min(v, d[i - 2][j - 2] + 0.5); // переставили соседние буквы
+      d[i][j] = v;
+    }
+    return d[a.length][b.length];
+  }
+  function allowed(len) { return len < 3 ? 0 : len < 5 ? 0.5 : len < 6 ? 1 : len < 8 ? 1.5 : 2; }
+  // Исправляет слова запроса, которых нет в каталоге. text — все слова каталога, names — слова, на которые можно исправлять.
+  // Возвращает исправленный запрос или пустую строку, если исправлять нечего или похожего слова нет.
+  function correct(query, text, names) {
+    var count = {}, changed = false, known = words(text);
+    words(names).forEach(function (w) { if (w.length > 2 && !/\d/.test(w)) count[w] = (count[w] || 0) + 1; });
+    var out = words(query).map(function (w) {
+      var q = stem(w), best = null;
+      if (known.some(function (k) { return stem(k) === q || k.indexOf(q) === 0; })) return w;
+      Object.keys(count).forEach(function (k) {
+        var s = stem(k), dist = distance(q, s);
+        if (s.length > q.length + 1 && q.length > 4 && distance(q, s.slice(0, q.length)) <= 0.5) dist = Math.min(dist, 0.75); // слово ещё не дописали
+        if (dist > allowed(q.length)) return;
+        var form = distance(w, k); // из форм одного слова берём самую похожую: «калбаса» — «колбаса», а не «колбасы»
+        if (!best || dist < best.d || (dist === best.d && (form < best.f || (form === best.f && count[k] > count[best.k])))) best = { k: k, d: dist, f: form };
+      });
+      if (!best) return null;
+      changed = true;
+      return best.k;
+    });
+    return changed && out.indexOf(null) < 0 ? out.join(' ') : '';
+  }
+
   // ---------- вид мяса ----------
   // Берём только то, что прямо написано в названии или описании товара.
   var MEAT = [
@@ -79,7 +123,7 @@
     return MEAT.filter(function (m) { return m.re.test(t); }).map(function (m) { return m.id; });
   }
 
-  var api = { formatPhone: formatPhone, isPhone: isPhone, isStreet: isStreet, score: score, rank: rank, words: words, MEAT: MEAT, detectMeat: detectMeat };
+  var api = { formatPhone: formatPhone, isPhone: isPhone, isStreet: isStreet, score: score, rank: rank, correct: correct, words: words, MEAT: MEAT, detectMeat: detectMeat };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ShopUtils = api;
 })(typeof window !== 'undefined' ? window : globalThis);

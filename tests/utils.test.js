@@ -46,3 +46,12 @@ test('поиск: сгущёнка, сало без салями, первое �
   assert.ok(U.rank('сыр', 'Сыр «Гауда»') > U.rank('сыр', 'Котлеты с ветчиной и сыром'));
   assert.ok(U.rank('молоко', 'Молоко «Нарада»') > U.rank('молоко', 'Колбаса «Вязанка» с молоком'));
 });
+
+test('поиск: опечатки исправляем, чужие слова не трогаем', () => {
+  const w = {}; new Function('window', require('fs').readFileSync(require('path').join(__dirname, '..', 'demo-data.js'), 'utf8'))(w);
+  const names = w.DEMO_DATA.catalog.map(p => p.name + ' ' + p.category).join(' ');
+  const text = names + ' ' + w.DEMO_DATA.catalog.map(p => p.description).join(' ');
+  const fix = { 'калбаса': 'колбаса', 'пелмени': 'пельмени', 'пильмени': 'пельмени', 'малако': 'молоко', 'сасиски': 'сосиски', 'сыр гуада': 'сыр гауда', 'пармизан': 'пармезан', 'халадец': 'холодец', 'чорный': 'черный' };
+  for (const q in fix) assert.strictEqual(U.correct(q, text, names), fix[q], q);
+  for (const q of ['колбаса', 'сыр', 'телефон', 'сигареты', 'водка', 'торт', 'виски', 'морковь', 'айфон', 'цццц', 'лук']) assert.strictEqual(U.correct(q, text, names), '', q);
+});

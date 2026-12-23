@@ -39,6 +39,7 @@ body.has-sheet { overflow: hidden; }
 .cats-arrow--r { right: 0; justify-content: flex-end; padding-right: 10px; background: linear-gradient(90deg, rgba(255,255,255,0), #fff 55%); }
 .cats-arrow--l { left: 0; justify-content: flex-start; padding-left: 10px; background: linear-gradient(270deg, rgba(255,255,255,0), #fff 55%); }
 .more-right .cats-arrow--r, .more-left .cats-arrow--l { display: flex; }
+.fixed-q { margin: 0 0 12px; }
 .section { scroll-margin-top: calc(var(--top-h) + 58px); }
 
 .panel { padding-top: 4px; }

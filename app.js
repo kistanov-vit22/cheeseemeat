@@ -491,7 +491,14 @@
   }
 
   // Поиск: сначала категории, потом товары. Описание смотрим, только если по названию и категории пусто.
-  function searchHTML(q) {
+  function fixTypos(q) {
+    var names = [], text = [];
+    state.data.catalog.forEach(function (p) { names.push(p.name, p.category, groupOf(p.category)); text.push(p.description); });
+    names = names.join(' ');
+    return U.correct(q, names + ' ' + text.join(' '), names);
+  }
+  // asked — что набрал покупатель, если ищем уже по исправленному запросу
+  function searchHTML(q, asked) {
     var cats = state.data.categories.filter(function (c) { return catCount(c.name) && U.score(q, c.name + ' ' + c.group); });
     var seen = {}, hits = [], weak = [];
     state.data.catalog.forEach(function (p, i) {
@@ -502,10 +509,13 @@
     });
     var items = (hits.length ? hits : weak).sort(function (a, b) { return b.p.available - a.p.available || b.s - a.s || a.i - b.i; }).map(function (h) { return h.p; });
     if (!items.length && !cats.length) {
+      var fixed = !asked && fixTypos(q);
+      if (fixed) return searchHTML(fixed, q);
+      if (asked) q = asked;
       return '<div class="empty"><p>По запросу «' + esc(q) + '» ничего не нашли.<br>Проверьте слово или выберите раздел:</p><div class="found">' +
         groups().map(function (g, i) { return '<button class="filter" data-action="go-group" data-gi="' + i + '">' + esc(g) + '</button>'; }).join('') + '</div></div>';
     }
-    return '<section class="section">' +
+    return '<section class="section">' + (asked ? '<p class="muted fixed-q" role="status">По запросу «' + esc(asked) + '» ничего нет, показываем «' + esc(q) + '»</p>' : '') +
       (cats.length ? '<h2>Категории</h2><div class="found">' + cats.map(function (c) {
         return '<button class="found__cat" data-action="open-cat" data-cat="' + esc(c.name) + '"><span class="found__img">' + mediaHTML(c.image) + '</span><span>' + esc(c.name) + '<small>' + catCount(c.name) + ' ' + plural(catCount(c.name), 'товар', 'товара', 'товаров') + '</small></span></button>';
       }).join('') + '</div>' : '') +

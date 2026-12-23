@@ -101,17 +101,25 @@
     var foot = '<div class="err" id="co-err" hidden></div><button class="btn" id="co-submit" data-action="co-submit">Заказать</button>';
     var sh = A.openSheet('checkout', 'Оформление', body, foot, { form: true });
 
-    sh.addEventListener('input', function (e) {
-      var t = e.target;
+    function take(t, e) {
       if (t.id === 'co-name') co.name = t.value;
-      else if (t.id === 'co-phone') { maskPhone(t, e); co.phone = t.value; }
+      else if (t.id === 'co-phone') {
+        // Часть клавиатур Android держит цифры «в наборе»: если в это время менять поле, они вставляют их ещё раз.
+        // Маску накладываем, когда набор закончен (compositionend) или поле потеряло фокус.
+        if (!(e && e.isComposing)) maskPhone(t, e);
+        co.phone = t.value;
+      }
       else if (t.id === 'co-flat') co.flat = t.value;
       else if (t.id === 'co-address') { co.address = t.value; suggest(t.value); }
       else if (t.id === 'co-comment') co.comment = t.value;
       clearErr(t.closest('.field'));
       if (t.id !== 'co-comment') saveProfileSoon(); // запоминаем, даже если заказ не оформили
-    });
+    }
+    sh.addEventListener('input', function (e) { take(e.target, e); });
+    sh.addEventListener('compositionend', function (e) { if (e.target.id === 'co-phone') take(e.target); });
+    sh.addEventListener('focusout', function (e) { if (e.target.id === 'co-phone' && e.target.value !== U.formatPhone(e.target.value, true)) take(e.target); });
     sh.addEventListener('change', function (e) {
+      if (/^co-(name|phone|flat|address)$/.test(e.target.id)) take(e.target); // автозаполнение иногда присылает только change
       if (e.target.id === 'co-zone') { co.zoneId = e.target.value; saveProfileSoon(); clearErr(e.target.closest('.field')); renderDyn(); renderTotals(); }
       if (e.target.id === 'co-point') { co.pickupId = e.target.value; clearErr(e.target.closest('.field')); renderDyn(); }
     });
@@ -123,7 +131,11 @@
     var raw = inp.value, del = !!(e && e.inputType && e.inputType.indexOf('delete') === 0);
     var caret = inp.selectionStart, atEnd = caret == null || caret >= raw.length;
     if (del && !atEnd && raw.replace(/\D/g, '') === co.phone.replace(/\D/g, '')) { // стёрли скобку или дефис: убираем цифру перед ними
-      var cutAt = raw.slice(0, caret).search(/\d\D*$/);
+      if (e.inputType === 'deleteContentForward') { // клавиша Delete: убираем цифру после
+        var next = raw.slice(caret).search(/\d/);
+        if (next >= 0) raw = raw.slice(0, caret + next) + raw.slice(caret + next + 1);
+      }
+      var cutAt = e.inputType === 'deleteContentForward' ? -1 : raw.slice(0, caret).search(/\d\D*$/);
       if (cutAt > 1) { raw = raw.slice(0, cutAt) + raw.slice(cutAt + 1); caret = cutAt; }
     }
     var out = U.formatPhone(raw, del);
