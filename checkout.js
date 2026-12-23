@@ -80,7 +80,7 @@
     var hasDelivery = d.zones.length > 0, hasPickup = d.pickup.length > 0;
     co = {
       mode: hasDelivery ? 'delivery' : 'pickup',
-      zoneId: d.zones.some(function (z) { return z.id === zoneId; }) ? zoneId : (d.zones.length ? d.zones[0].id : ''),
+      zoneId: d.zones.some(function (z) { return z.id === zoneId; }) ? zoneId : (d.zones.length === 1 ? d.zones[0].id : ''),
       pickupId: d.pickup.length ? d.pickup[0].id : '',
       day: firstDayWithSlots(), slot: '',
       name: name, phone: U.formatPhone(profile.phone || ''), address: profile.address || pl.address || '', flat: profile.flat || '', comment: '',
@@ -182,7 +182,7 @@
     var el = $('#co-dyn'); if (!el) return;
     var d = A.state.data, html = '';
     if (co.mode === 'delivery') {
-      html += '<div class="field" data-f="zone"><label for="co-zone">Район доставки</label><select id="co-zone">' +
+      html += '<div class="field" data-f="zone"><label for="co-zone">Район доставки</label><select id="co-zone">' + (zone() ? '' : '<option value="" disabled selected>Выберите район</option>') +
         d.zones.map(function (z) {
           var price = Number(z.price) ? fmt(z.price) : 'бесплатно';
           return '<option value="' + esc(z.id) + '"' + (z.id === co.zoneId ? ' selected' : '') + '>' + esc(z.name) + ' · ' + price + '</option>';
@@ -237,7 +237,7 @@
     var c = calc(), html = '';
     html += '<div class="row"><span>Товары</span><span>' + A.approx() + fmt(c.sub) + '</span></div>';
     if (co.mode === 'delivery') {
-      html += '<div class="row"><span>Доставка</span><span>' + (c.fee ? fmt(c.fee) : 'бесплатно') + '</span></div>';
+      html += '<div class="row"><span>Доставка</span><span>' + (!c.zone ? 'выберите район' : c.fee ? fmt(c.fee) : 'бесплатно') + '</span></div>';
       var free = c.zone ? Number(c.zone.freeFrom) || 0 : 0;
       if (free > 0 && c.sub < free) html += '<p class="hint">Добавьте товаров на ' + fmt(free - c.sub) + ', и доставка будет бесплатной</p>';
       if (c.minOrder > c.sub) html += '<p class="err">Минимальный заказ для этого района: ' + fmt(c.minOrder) + '</p>';

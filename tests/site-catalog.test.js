@@ -23,7 +23,7 @@ test('недоступный, неизвестный товар и вес без
   const c = w.DEMO_DATA.catalog, off = c.find(p => p.available === false), cut = c.find(p => p.cut && p.available);
   assert.deepStrictEqual(load().siteCatalog_([{ id: 'нет', qty: 1 }, { id: off.id, qty: 1, grams: off.cut ? 200 : undefined }, { id: cut.id, qty: 1 }]), []);
 });
-test('заказ через doPost: сумма, разный вес одного товара, зона «Пригород»', () => {
+for (const zone of w.DEMO_DATA.zones) test('заказ через doPost: сумма, разный вес одного товара, ' + zone.name, () => {
   const rows = [], props = { ALLOW_NO_AUTH: 'true' };
   const ps = { getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } };
   const doPost = new Function('UrlFetchApp', 'Logger', 'LockService', 'PropertiesService', 'SpreadsheetApp', 'Utilities', 'ContentService',
@@ -33,10 +33,10 @@ test('заказ через doPost: сумма, разный вес одного
     { MimeType: {}, createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }) });
   const c = w.DEMO_DATA.catalog, cut = c.find(p => p.cut && !p.weights && p.available), one = c.find(p => !p.cut && !p.piece && p.available && p.price > 0);
   const sum = site(cut, 500) + site(cut, 800) + one.price * 9;
-  const zone = w.DEMO_DATA.zones.find(z => z.id === 'z3');
-  const r = doPost({ postData: { contents: JSON.stringify({ action: 'order', mode: 'delivery', zoneId: 'z3', address: '9 Мая, 58', name: 'Тест', phone: '+7 (900) 000-00-00', date: '2026-12-24', slot: 'asap',
+  const r = doPost({ postData: { contents: JSON.stringify({ action: 'order', mode: 'delivery', zoneId: zone.id, address: '9 Мая, 58', name: 'Тест', phone: '+7 (900) 000-00-00', date: '2026-12-24', slot: 'asap',
     items: [{ id: cut.id, qty: 1, grams: 500 }, { id: cut.id, qty: 1, grams: 800 }, { id: one.id, qty: 9 }] }) } });
   assert.strictEqual(r.ok, true, JSON.stringify(r));
   assert.strictEqual(rows[0][12], sum);
+  assert.strictEqual(rows[0][9], '9 Мая, 58 (' + zone.name + ')');
   assert.strictEqual(r.order.total, sum + (sum >= zone.freeFrom ? 0 : zone.price));
 });
