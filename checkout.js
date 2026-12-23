@@ -507,8 +507,8 @@
     var o = findOrder(id); if (!o) return;
     var cat = A.state.data.catalog, added = 0, missing = [];
     (o.items || []).forEach(function (it) {
-      var p = null;
-      for (var i = 0; i < cat.length; i++) if ((it.id && cat[i].id === it.id) || (!it.id && cat[i].name === it.name)) { p = cat[i]; break; }
+      var p = null, id = (A.state.data.same || {})[it.id] || it.id;
+      for (var i = 0; i < cat.length; i++) if ((it.id && cat[i].id === id) || (!it.id && cat[i].name === it.name)) { p = cat[i]; break; }
       var key = p ? (p.cut ? p.id + '@' + (it.grams || 1000) : p.id) : '';
       if (p && A.validKey(key)) {
         if (p.cut) A.setWeight(p.id, A.gramsInCart(p.id) + (it.grams || 1000) * it.qty);

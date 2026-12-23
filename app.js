@@ -163,14 +163,16 @@
   // ---------- загрузка данных ----------
   function normalize(d) {
     d = d || {};
-    var rows = [];
+    // sameAs: повтор другой карточки. На сайте не показываем, а в старых корзинах и заказах заменяем на основную.
+    var rows = [], same = {}, alt = {};
     (d.catalog || []).forEach(function (r) {
+      if (r && r.sameAs) { same[r.id] = String(r.sameAs); alt[r.sameAs] = String(r.name || ''); return; }
       if (r && Array.isArray(r.categories) && r.categories.length) r.categories.forEach(function (c) { var x = {}; for (var k in r) x[k] = r[k]; x.category = c; rows.push(x); });
       else rows.push(r);
     });
     var catalog = rows.map(function (r) {
       return {
-        id: String(r.id), category: String(r.category || 'Другое'), name: String(r.name || ''),
+        id: String(r.id), category: String(r.category || 'Другое'), name: String(r.name || ''), alt: alt[r.id] || '', // alt — название повтора, по нему тоже ищем
         description: String(r.description || ''), pricePending: r.price === null, price: Number(r.price) || 0, weight: /^[xх]+$/i.test(String(r.weight || '').trim()) ? '' : String(r.weight || ''), // «XXXXX»: вес ещё не известен
         emoji: String(r.emoji || '🍽️'), image: String(r.image || ''),
         badge: String(r.badge || ''), oldPrice: Number(r.oldPrice) || 0,
@@ -194,7 +196,7 @@
     var used = {};
     catalog.forEach(function (p) { used[p.category] = true; });
     if (!CFG.showEmptyCategories) cats = cats.filter(function (c) { return used[c.name]; });
-    return { catalog: catalog, categories: cats, zones: d.zones || [], pickup: d.pickup || [], settings: d.settings || {} };
+    return { catalog: catalog, same: same, categories: cats, zones: d.zones || [], pickup: d.pickup || [], settings: d.settings || {} };
   }
 
   // ---------- полоска загрузки: быстро до 70%, дальше медленно, после ответа добивает до 100% ----------
@@ -503,7 +505,7 @@
     var seen = {}, hits = [], weak = [];
     state.data.catalog.forEach(function (p, i) {
       if (seen[p.id]) return;
-      var byName = U.rank(q, p.name), full = byName || U.score(q, p.name + ' ' + p.category + ' ' + groupOf(p.category));
+      var byName = U.rank(q, p.name), full = byName || U.score(q, p.name + ' ' + p.alt + ' ' + p.category + ' ' + groupOf(p.category));
       if (full) { seen[p.id] = true; hits.push({ p: p, s: byName ? 10 + byName : full, i: i }); }
       else if (U.score(q, p.name + ' ' + p.description)) { seen[p.id] = true; weak.push({ p: p, s: 0, i: i }); }
     });
@@ -878,6 +880,10 @@
       state.data = d;
       $('#loading').hidden = true;
       // убрать из корзины то, чего уже нет в меню
+      Object.keys(state.cart).forEach(function (key) {
+        var main = (state.data.same || {})[key];
+        if (main) { state.cart[main] = Math.min((state.cart[main] || 0) + state.cart[key], 99); delete state.cart[key]; }
+      });
       Object.keys(state.cart).forEach(function (key) { if (!validKey(key)) delete state.cart[key]; });
       Object.keys(state.cart).forEach(function (key) { if (keyGrams(key) && state.cart[key]) setWeight(keyId(key), keyGrams(key)); });
       saveCart();
