@@ -190,3 +190,24 @@ button { touch-action: manipulation; }
 /* фото строго по рамке: в сетке высота в процентах не держится, и высокие упаковки обрезались */
 .circle__img, .line__img { position: relative; }
 .circle__img img, .line__img img { position: absolute; inset: 0; }
+
+/* плитки с крупным фото категории (config.js, tileLook) */
+.ctile--frame, .ctile--fade { height: auto; aspect-ratio: 1 / 1.22; }
+.ctile--frame.ctile--half, .ctile--fade.ctile--half { height: auto; aspect-ratio: 1 / 1.04; }
+.ctile--frame.ctile--full, .ctile--fade.ctile--full { height: 148px; aspect-ratio: auto; }
+.ctile--frame .ctile__img img, .ctile--fade .ctile__img img { object-fit: cover; mix-blend-mode: normal; filter: none; }
+.ctile--frame { display: flex; flex-direction: column; padding: 5px; }
+.ctile--frame .ctile__t, .ctile--frame.ctile--half .ctile__t { position: static; flex: none; display: flex; align-items: center; min-height: 40px; padding: 2px 6px 5px; }
+.ctile--frame.ctile--half .ctile__t { min-height: 44px; padding: 2px 9px 5px; }
+.ctile--frame, .ctile--frame.ctile--half { aspect-ratio: auto; }
+.ctile--frame .ctile__img, .ctile--frame.ctile--half .ctile__img { position: relative; right: auto; bottom: auto; width: 100%; height: auto; flex: none; aspect-ratio: 1 / 1; margin-top: auto; border-radius: 15px; overflow: hidden; }
+.ctile--frame .ctile__img img { position: absolute; inset: 0; }
+.ctile--frame.ctile--full { flex-direction: row; align-items: stretch; }
+.ctile--frame.ctile--full .ctile__t { width: 42%; min-height: 0; font-size: 16px; padding: 0 12px; }
+.ctile--frame.ctile--full .ctile__img { width: auto; height: auto; flex: 1; aspect-ratio: auto; margin: 0; }
+.ctile--fade .ctile__img, .ctile--fade.ctile--half .ctile__img { inset: 26% 0 0 0; width: 100%; height: auto; }
+.ctile--fade .ctile__img::after { content: ''; position: absolute; inset: -1px 0 auto; height: 48%; background: linear-gradient(180deg, var(--tint) 22%, transparent); }
+.ctile--fade.ctile--full .ctile__img { inset: 0 0 0 42%; width: auto; height: auto; }
+.ctile--fade.ctile--full .ctile__img::after { inset: 0 auto 0 -1px; width: 46%; height: auto; background: linear-gradient(90deg, var(--tint) 8%, transparent); }
+.ctile--fade.ctile--full .ctile__t { width: 40%; top: 0; bottom: 0; display: flex; align-items: center; font-size: 16px; }
+@media (min-width: 900px) { .ctile--fade, .ctile--fade.ctile--half { height: auto; aspect-ratio: 1 / 1; } .ctile--frame.ctile--full, .ctile--fade.ctile--full { grid-column: span 2; height: 170px; } }

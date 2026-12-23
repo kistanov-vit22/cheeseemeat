@@ -309,8 +309,8 @@
     }).join('') + '</div>';
   }
   function tileHTML(c, size) {
-    var soon = !catCount(c.name), photo = c.image && (CFG.tilePhotoGroups || []).indexOf(c.group) >= 0;
-    return '<button class="ctile ctile--' + size + (photo ? ' ctile--photo' : '') + (soon ? ' tile--soon' : '') + '" style="--tint:' + tint(c.group) + '" data-action="open-cat" data-cat="' + esc(c.name) + '">' +
+    var soon = !catCount(c.name), look = c.image && CFG.tileLook, photo = look || c.image && (CFG.tilePhotoGroups || []).indexOf(c.group) >= 0;
+    return '<button class="ctile ctile--' + size + (look ? ' ctile--' + look : photo ? ' ctile--photo' : '') + (soon ? ' tile--soon' : '') + '" style="--tint:' + tint(c.group) + '" data-action="open-cat" data-cat="' + esc(c.name) + '">' +
       '<span class="ctile__t">' + esc(c.name) + '</span><span class="ctile__img">' + mediaHTML(photo ? c.image : tileImage(c), c.emoji) + '</span>' + (soon ? '<span class="soon">Скоро</span>' : '') + '</button>';
   }
 
