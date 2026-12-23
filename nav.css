@@ -111,3 +111,6 @@ body:has(#search:focus) .tabbar { display: none; }
   .sheet--form .sheet__body { overflow: visible; flex: none; }
 }
 .cart-min { font-size: 14px; font-weight: 600; color: var(--accent); }
+
+/* пока открыто окно, подсказка сверху, чтобы не закрывать кнопки внизу */
+.has-sheet .toast { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }

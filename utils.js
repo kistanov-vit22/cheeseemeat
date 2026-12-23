@@ -31,7 +31,12 @@
 
   // ---------- поиск ----------
   var ENDING = /(иями|ями|ами|ого|его|ому|ему|ыми|ими|ые|ие|ый|ий|ой|ая|яя|ое|ее|ую|юю|ых|их|ов|ев|ей|ах|ях|ам|ям|ом|ем|ы|и|а|я|о|е|у|ю|ь)$/;
+  // слова, у которых общее правило даёт чужую основу: «сало» находило бы салями и салат
+  var SALO = /^сал(о|а|у|ом|е)$/, SGUSH = /^сгущен/;
   function stem(w) {
+    if (SALO.test(w)) return 'сало';
+    if (w === 'салями') return w;
+    if (SGUSH.test(w)) return 'сгущ'; // сгущёнка и сгущённое молоко
     if (w.length < 4) return w;
     var s = w.replace(ENDING, '');
     return s.length >= 3 ? s : w;
@@ -54,6 +59,12 @@
     return total;
   }
 
+  // Порядок выдачи по названию: выше товары, у которых запрос стоит первым словом («Сыр …» раньше «Котлеты с сыром»).
+  function rank(query, name) {
+    var s = score(query, name);
+    return s && score(words(query)[0], words(name)[0]) === 2 ? s + 5 : s;
+  }
+
   // ---------- вид мяса ----------
   // Берём только то, что прямо написано в названии или описании товара.
   var MEAT = [
@@ -68,7 +79,7 @@
     return MEAT.filter(function (m) { return m.re.test(t); }).map(function (m) { return m.id; });
   }
 
-  var api = { formatPhone: formatPhone, isPhone: isPhone, isStreet: isStreet, score: score, words: words, MEAT: MEAT, detectMeat: detectMeat };
+  var api = { formatPhone: formatPhone, isPhone: isPhone, isStreet: isStreet, score: score, rank: rank, words: words, MEAT: MEAT, detectMeat: detectMeat };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ShopUtils = api;
 })(typeof window !== 'undefined' ? window : globalThis);
