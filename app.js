@@ -49,6 +49,9 @@
     menu: '<path d="M5 8h14M5 12h14M5 16h14"/>',
     chevron: '<path d="M9 6l6 6-6 6"/>',
     cart: '<path d="M3 4h2.2l2 11h10.2l1.9-8H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
+    plus: '<path d="M12 6v12M6 12h12"/>',
+    truck: '<path d="M3 7h10.5v9H3zM13.5 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/>',
+    check: '<path d="M6 12.5l4 4 8-9"/>',
     orders: '<path d="M7 4h10a1 1 0 0 1 1 1v15l-3-1.8L12 20l-3-1.8L6 20V5a1 1 0 0 1 1-1z"/><path d="M9 9h6M9 13h6"/>'
   };
   function icon(name, size) {
@@ -248,10 +251,10 @@
     if (!p.available) return '<span class="muted">Нет в наличии</span>';
     if (p.cut) {
       var g = gramsInCart(p.id);
-      return g ? weightStepper(p.id, g) : '<button class="btn btn--sm" data-action="w-inc" data-id="' + esc(p.id) + '">В корзину</button>';
+      return g ? weightStepper(p.id, g) : '<button class="btn btn--sm" data-action="w-inc" data-id="' + esc(p.id) + '">' + icon('plus', 20) + '<span>В корзину</span></button>';
     }
     var q = state.cart[p.id] || 0;
-    if (!q) return '<button class="btn btn--sm" data-action="add" data-id="' + esc(p.id) + '">В корзину</button>';
+    if (!q) return '<button class="btn btn--sm" data-action="add" data-id="' + esc(p.id) + '">' + icon('plus', 20) + '<span>В корзину</span></button>';
     return '<div class="stepper"><button data-action="dec" data-id="' + esc(p.id) + '" aria-label="Меньше">−</button><span>' + q + '</span><button data-action="inc" data-id="' + esc(p.id) + '" aria-label="Больше">+</button></div>';
   }
 
@@ -279,19 +282,99 @@
 
   function cardHTML(p) {
     return '<article class="card' + (p.available ? '' : ' is-off') + '" data-pid="' + esc(p.id) + '">' +
-      '<div class="card__img" data-action="open-product" data-id="' + esc(p.id) + '">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + (p.badge ? '<span class="pbadge">' + esc(p.badge) + '</span>' : '') + '</div>' +
-      '<div class="card__body">' +
-        '<div class="card__name" data-action="open-product" data-id="' + esc(p.id) + '">' + esc(p.name) + '</div>' +
+      '<div class="card__pic"><div class="card__img" data-action="open-product" data-id="' + esc(p.id) + '">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + (p.badge ? '<span class="pbadge">' + esc(p.badge) + '</span>' : '') + '</div>' +
+        '<span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
+      '<div class="card__body"><span class="prices">' + priceHTML(p) + '</span>' +
+        '<button class="card__name" data-action="open-product" data-id="' + esc(p.id) + '">' + esc(p.name) + '</button>' +
         '<div class="card__meta">' + metaText(p) + '</div>' +
-        '<div class="card__foot"><span class="prices">' + priceHTML(p) + '</span><span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
       '</div></article>';
   }
 
-  function tileHTML(c) {
-    var soon = !catCount(c.name);
-    return '<button class="card tile' + (soon ? ' tile--soon' : '') + '" data-action="open-cat" data-cat="' + esc(c.name) + '">' +
-      '<span class="card__img">' + mediaHTML(c.image, c.emoji) + '</span>' +
-      '<span class="card__body"><span class="card__name">' + esc(c.name) + '</span>' + (soon ? '<span class="soon">Скоро</span>' : '') + '</span></button>';
+  // Плитка категории: цветная подложка раздела и фото товара на белом фоне (белый растворяется в подложке).
+  function tileImage(c) {
+    var own = product((CFG.tileProducts || {})[c.name]), cs = state.data.catalog;
+    if (own && own.image) return own.image;
+    for (var i = 0; i < cs.length; i++) if (cs[i].category === c.name && cs[i].image) return cs[i].image;
+    return c.image;
+  }
+  function tint(group) { return (CFG.groupTint || {})[group] || '#f3efe8'; }
+  // Ряды всегда заполнены: по три в ряд, а остаток добираем крупными плитками.
+  function tilesHTML(cats) {
+    var n = cats.length, long = cats.some(function (c) { return c.name.length > 24; });
+    var big = long ? n - n % 2 : n % 3 === 0 ? 0 : n % 3 === 2 ? 2 : Math.min(n, 4);
+    return '<div class="tiles">' + cats.map(function (c, i) {
+      var size = n === 1 || (long && i >= big) ? 'full' : i < big ? 'half' : 'third';
+      return tileHTML(c, size);
+    }).join('') + '</div>';
+  }
+  function tileHTML(c, size) {
+    var soon = !catCount(c.name), photo = c.image && (CFG.tilePhotoGroups || []).indexOf(c.group) >= 0;
+    return '<button class="ctile ctile--' + size + (photo ? ' ctile--photo' : '') + (soon ? ' tile--soon' : '') + '" style="--tint:' + tint(c.group) + '" data-action="open-cat" data-cat="' + esc(c.name) + '">' +
+      '<span class="ctile__t">' + esc(c.name) + '</span><span class="ctile__img">' + mediaHTML(photo ? c.image : tileImage(c), c.emoji) + '</span>' + (soon ? '<span class="soon">Скоро</span>' : '') + '</button>';
+  }
+
+  // ---------- подборки: кружки, полки и афиши на главной. Состав задаётся в config.js ----------
+  function collection(id) {
+    var cs = CFG.collections || [];
+    for (var i = 0; i < cs.length; i++) if (cs[i].id === id) return cs[i];
+    return null;
+  }
+  function collectionItems(c) { return c.items.map(product).filter(function (p) { return p && p.available; }); }
+  function shelfHTML(title, items, more) {
+    if (!items.length) return '';
+    return '<section class="shelf"><div class="shelf__head"><h2>' + esc(title) + '</h2>' + (more ? '<button class="shelf__more" data-action="open-col" data-col="' + esc(more) + '" aria-label="' + esc(title) + ', показать всё">Все ' + items.length + icon('chevron', 16) + '</button>' : '') + '</div>' +
+      '<div class="shelf__row">' + items.slice(0, 10).map(cardHTML).join('') + '</div></section>';
+  }
+  // «Вы уже заказывали»: из истории заказов на этом телефоне
+  function boughtItems() {
+    var seen = {}, list = [];
+    (store('orders') || []).forEach(function (o) { (o.items || []).forEach(function (it) {
+      var p = product(keyId(it.id || it.key || ''));
+      if (p && p.available && !seen[p.id]) { seen[p.id] = true; list.push(p); }
+    }); });
+    return list.slice(0, 12);
+  }
+  function renderShelves() {
+    var el = $('#shelves');
+    el.hidden = !!state.query.trim();
+    if (el.hidden) { el.innerHTML = ''; return; }
+    el.innerHTML = shelfHTML('Вы уже заказывали', boughtItems()) + (CFG.shelves || []).map(function (id) {
+      var c = collection(id);
+      return c ? shelfHTML(c.title, collectionItems(c), id) : '';
+    }).join('');
+  }
+
+  // ---------- доставка: район и ближайший вечер ----------
+  function myZone() {
+    var id = (store('profile') || {}).zoneId, z = state.data.zones;
+    for (var i = 0; i < z.length; i++) if (z[i].id === id) return z[i];
+    return null;
+  }
+  function renderPlace() {
+    var el = $('#place'), z = myZone();
+    el.hidden = !state.data.zones.length || !!state.query.trim();
+    var when = CFG.eveningOnly ? (new Date().getHours() < CFG.eveningUntil ? 'Привезём сегодня вечером' : 'Привезём завтра вечером') : 'Доставка по городу';
+    el.innerHTML = '<button class="place" data-action="open-zone"><span class="place__ic">' + icon('truck', 24) + '</span><span class="place__t"><b>' + when + '</b><small>' +
+      (z ? esc(z.name) + ' · ' + (Number(z.price) ? fmt(z.price) : 'бесплатно') : 'Выберите район доставки') + '</small></span>' + icon('chevron', 18) + '</button>';
+  }
+  function openZone() {
+    var cur = myZone();
+    openSheet('zone', 'Куда привезти?', '<div class="zones">' + state.data.zones.map(function (z) {
+      var on = cur && cur.id === z.id;
+      return '<button class="zone' + (on ? ' is-on' : '') + '" data-action="set-zone" data-id="' + esc(z.id) + '" aria-pressed="' + !!on + '"><span><b>' + esc(z.name) + '</b><small>Заказ от ' + fmt(z.minOrder || 0) + (Number(z.price) && Number(z.freeFrom) ? ', бесплатно от ' + fmt(z.freeFrom) : '') + '</small></span><span class="zone__p">' + (Number(z.price) ? fmt(z.price) : 'бесплатно') + (on ? icon('check', 20) : '') + '</span></button>';
+    }).join('') + '</div>', '');
+  }
+  function setZone(id) {
+    var pr = store('profile') || {}; pr.zoneId = id; store('profile', pr);
+    haptic('select'); closeSheet('zone'); renderPlace(); renderTabbar(); refreshCartSheet();
+  }
+  // Сколько осталось до минимального заказа или до бесплатной доставки
+  function goalHTML() {
+    var sum = cartTotal(), z = myZone(), min = z ? Number(z.minOrder) || 0 : minOrder(), free = z && Number(z.price) ? Number(z.freeFrom) || 0 : 0;
+    if (!sum) return '';
+    var to = sum < min ? min : sum < free ? free : 0;
+    if (!to) return z && (!Number(z.price) || free) ? '<div class="goal is-done">' + icon('check', 18) + '<span>Доставка бесплатно</span></div>' : '';
+    return '<div class="goal"><span>Ещё <b>' + fmt(to - sum) + '</b> до ' + (to === min ? 'минимального заказа' : 'бесплатной доставки') + '</span><i class="goal__bar"><i style="transform:scaleX(' + Math.min(1, sum / to).toFixed(3) + ')"></i></i></div>';
   }
 
   // ---------- вид мяса ----------
@@ -329,13 +412,13 @@
     return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
   }
 
-  // быстрые категории кружками (только те, где уже есть товары)
+  // Кружки: подборки «под повод». Полный каталог остаётся ниже, поэтому кружки его не повторяют.
   function renderCircles() {
-    var el = $('#circles');
-    var list = state.data.categories.filter(function (c) { return catCount(c.name) > 0; });
+    var el = $('#circles'), list = (CFG.collections || []).filter(function (c) { return collectionItems(c).length; });
     el.hidden = !list.length || !!state.query.trim();
     el.innerHTML = list.map(function (c) {
-      return '<button class="circle" data-action="open-cat" data-cat="' + esc(c.name) + '"><span class="circle__img">' + mediaHTML(c.image, c.emoji) + '</span><span class="circle__t">' + esc(c.name) + '</span></button>';
+      var p = product(c.cover);
+      return '<button class="circle" data-action="open-col" data-col="' + esc(c.id) + '"><span class="circle__img' + (c.fill ? ' circle__img--fill' : '') + '" style="--tint:' + c.tint + '">' + mediaHTML(p && p.image) + '</span><span class="circle__t">' + esc(c.title) + '</span></button>';
     }).join('');
   }
 
@@ -347,12 +430,13 @@
       ['open-cart', 'cart', n ? approx() + fmt(cartTotal()) : 'Корзина'],
       ['open-orders', 'orders', 'Заказы'],
     ];
-    $('#tabbar').innerHTML = '<div class="tabbar__in">' + tabs.map(function (t) {
+    $('#tabbar').innerHTML = goalHTML() + '<div class="tabbar__in">' + tabs.map(function (t) {
       var isCart = t[0] === 'open-cart';
       return '<button class="tab' + (t[0] === 'home' ? ' is-on' : '') + (isCart && n ? ' has-items' : '') + '" data-action="' + t[0] + '"' +
         (isCart ? ' aria-label="Корзина, товаров: ' + n + '"' : '') + '>' + icon(t[1], 24) + '<span>' + t[2] + '</span>' +
         (isCart && n ? '<i class="tab__n">' + n + '</i>' : '') + '</button>';
     }).join('') + '</div>';
+    document.documentElement.style.setProperty('--tab-h', $('#tabbar').offsetHeight + 'px'); // полоса «ещё до…» меняет высоту
   }
 
   function renderHeader() {
@@ -369,8 +453,9 @@
   function renderBanners() {
     var el = $('#banners'), list = CFG.banners || [];
     el.hidden = !list.length || !!state.query.trim();
-    el.innerHTML = list.map(function (b, i) {
-      return '<button class="banner banner--' + (i % 3) + '" data-action="banner" data-cat="' + esc(b.cat || '') + '"><b>' + esc(b.title) + '</b><span>' + esc(b.text) + '</span></button>';
+    el.innerHTML = list.map(function (b) {
+      return '<button class="poster' + (b.imageOnly ? ' poster--photo' : '') + '" data-action="banner" data-cat="' + esc(b.cat || '') + '" data-col="' + esc(b.col || '') + '"' + (b.imageOnly ? ' aria-label="' + esc(b.title) + '"' : '') + '>' +
+        '<img src="' + esc(b.image) + '" alt="" decoding="async">' + (b.imageOnly ? '' : '<span class="poster__t"><b>' + esc(b.title) + '</b><span>' + esc(b.text) + '</span></span>') + '</button>';
     }).join('');
   }
 
@@ -423,16 +508,18 @@
 
   function renderCatalog() {
     var q = state.query.trim(), html = '';
-    $('#catsWrap').hidden = !!q;
+    $('#catsWrap').hidden = !!q; $('#catTitle').hidden = !!q;
     $('#searchClear').hidden = !$('#search').value;
     if (q) html = searchHTML(q);
     else groups().forEach(function (g, gi) {
       var cats = state.data.categories.filter(function (c) { return c.group === g; });
-      html += '<section class="section" id="grp-' + gi + '" data-gi="' + gi + '"><h2>' + esc(g) + '</h2><div class="grid">' + cats.map(tileHTML).join('') + '</div></section>';
+      html += '<section class="section" id="grp-' + gi + '" data-gi="' + gi + '"><h2' + (cats.length === 1 && cats[0].name === g ? ' class="vh"' : '') + '>' + esc(g) + '</h2>' + tilesHTML(cats) + '</section>';
     });
     $('#catalog').innerHTML = html;
     renderBanners();
     renderCircles();
+    renderPlace();
+    renderShelves();
     updateCatsEdges();
   }
   function setQuery(v) {
@@ -452,6 +539,8 @@
     document.querySelectorAll('[data-qty="' + sel + '"]').forEach(function (el) { el.innerHTML = qtyControl(p); });
     var sq = document.querySelector('[data-sheet-qty="' + sel + '"]');
     if (sq) sq.innerHTML = qtyControl(p);
+    var pl = document.querySelector('[data-pills="' + sel + '"]');
+    if (pl) pl.innerHTML = pillsHTML(p);
     refreshCartSheet();
   }
 
@@ -492,6 +581,7 @@
     });
     stack = stack.filter(function (s) { return s !== id; });
     if (id === 'category') openCat = null;
+    if (id === 'checkout') { renderPlace(); renderTabbar(); } // район могли сменить при оформлении
     if (!silent) syncBack();
     syncGuard();
   }
@@ -525,40 +615,88 @@
   if (WA && WA.BackButton) { try { WA.BackButton.onClick(closeTop); } catch (e) {} }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeTop(); });
 
-  // категория
+  // категория или подборка (имя вида «col:сыр»)
   function categoryBody(name) {
+    var col = name.indexOf('col:') === 0 ? collection(name.slice(4)) : null;
+    if (col) return (col.text ? '<p class="col-lead">' + esc(col.text) + '</p>' : '') + listHTML(collectionItems(col));
     var items = state.data.catalog.filter(function (p) { return p.category === name; });
-    if (!items.length) return '<div class="empty">Товары появятся совсем скоро</div>';
-    return listHTML(items);
+    var g = groupOf(name), sib = state.data.categories.filter(function (c) { return c.group === g && (catCount(c.name) || c.name === name); });
+    var nav = sib.length > 1 ? '<nav class="subcats" aria-label="' + esc(g) + '">' + sib.map(function (c) {
+      return '<button class="chip' + (c.name === name ? ' is-active' : '') + '"' + (c.name === name ? ' aria-current="true"' : '') + ' data-action="switch-cat" data-cat="' + esc(c.name) + '">' + esc(c.name) + '</button>';
+    }).join('') + '</nav>' : '';
+    if (!items.length) return nav + '<div class="empty">Товары появятся совсем скоро</div>';
+    var next = null;
+    sib.forEach(function (c, i) { if (c.name === name) next = sib[i + 1]; });
+    return nav + listHTML(items) + (next ? '<button class="next-cat" style="--tint:' + tint(g) + '" data-action="switch-cat" data-cat="' + esc(next.name) + '"><span><small>Дальше</small><b>' + esc(next.name) + '</b></span><span class="next-cat__img">' + mediaHTML(tileImage(next)) + '</span></button>' : '');
   }
   function openCategory(name) {
+    var col = name.indexOf('col:') === 0 ? collection(name.slice(4)) : null;
     state.meat = '';
-    openSheet('category', name, categoryBody(name), '', { page: true });
+    openSheet('category', col ? col.title : name, categoryBody(name), '', { page: true });
     openCat = name;
+    centerSubcat();
+  }
+  // соседняя подкатегория без возврата на главную
+  function switchCategory(name) {
+    var sh = sheetEl('category');
+    if (!sh) return openCategory(name);
+    state.meat = ''; openCat = name;
+    var old = sh.querySelector('.subcats'), x = old ? old.scrollLeft : 0;
+    sh.setAttribute('aria-label', name);
+    sh.querySelector('.sheet__head h2').textContent = name;
+    sh.querySelector('.sheet__body').innerHTML = categoryBody(name);
+    sh.querySelector('.sheet__body').scrollTop = 0;
+    if (sh.querySelector('.subcats')) sh.querySelector('.subcats').scrollLeft = x;
+    centerSubcat(true);
+  }
+  function centerSubcat(smooth) {
+    var box = document.querySelector('.subcats'), on = box && box.querySelector('.is-active');
+    if (on) box.scrollTo({ left: on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' });
   }
   function repaintOpen() {
-    if (openCat && sheetEl('category')) sheetEl('category').querySelector('.sheet__body').innerHTML = categoryBody(openCat);
+    if (openCat && sheetEl('category')) { sheetEl('category').querySelector('.sheet__body').innerHTML = categoryBody(openCat); centerSubcat(); }
   }
 
   // карточка товара
+  function pillsHTML(p) {
+    var cur = gramsInCart(p.id), list = (p.weights || [p.wmin || W_MIN, 300, 500, 1000]).filter(function (g, i, a) { return g >= (p.wmin || W_MIN) && g <= maxW(p.id) && a.indexOf(g) === i; });
+    if (list.length > 4) list = [list[0], list[1], list[Math.floor(list.length / 2)], list[list.length - 1]];
+    return list.map(function (g) {
+      return '<button class="pill' + (g === cur ? ' is-on' : '') + '" data-action="w-set" data-id="' + esc(p.id) + '" data-g="' + g + '" aria-pressed="' + (g === cur) + '"><b>' + weightLabel(g, p) + '</b><small>≈ ' + fmt(unitPrice(p, g)) + '</small></button>';
+    }).join('');
+  }
   function openProduct(id) {
     var p = product(id);
     if (!p) return;
+    var similar = state.data.catalog.filter(function (x) { return x.category === p.category && x.id !== p.id && x.available; }).slice(0, 10);
     var body = '<div class="hero-img">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + '</div>' +
-      '<p class="muted" style="margin-bottom:6px">' + metaText(p) + '</p><p>' + esc(p.description) + '</p>' + pieceNote(p);
+      '<h2 class="ptitle">' + esc(p.name) + '</h2><p class="muted pmeta">' + metaText(p) + '</p>' +
+      (p.cut && p.available ? '<div class="pills" role="group" aria-label="Сколько положить" data-pills="' + esc(p.id) + '">' + pillsHTML(p) + '</div>' : '') +
+      '<p class="pdesc">' + esc(p.description) + '</p>' + pieceNote(p) + shelfHTML('Ещё из этой категории', similar);
     var foot = '<div class="row"><span class="prices prices--big">' + priceHTML(p) + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
     openSheet('product', p.name, body, foot);
   }
 
+  // Что добавить к заказу: соседи товаров корзины по подборкам, без повторов
+  function cartExtras() {
+    var inCart = {}, seen = {}, list = [];
+    cartLines().forEach(function (l) { inCart[l.p.id] = true; });
+    (CFG.collections || []).forEach(function (c) {
+      if (!c.items.some(function (id) { return inCart[id]; })) return;
+      collectionItems(c).forEach(function (p) { if (!inCart[p.id] && !seen[p.id]) { seen[p.id] = true; list.push(p); } });
+    });
+    return list.slice(0, 10);
+  }
   // корзина
   function cartSheetBody() {
     var lines = cartLines();
     if (!lines.length) return '<div class="empty"><p>В корзине пока пусто</p><button class="btn" data-action="home">Выбрать продукты</button></div>';
-    return lines.map(function (l) {
-      return '<div class="line row"><div><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? priceText(l.p) : l.piece ? priceText(l.p) + ' · 1 ' + pieceUnit(l.p) + ' ≈ ' + pieceGrams(l.p) : fmt(l.p.price) + ' · ' + esc(l.p.weight)) + '</div></div>' +
-        '<div style="text-align:right">' + (l.grams ? weightStepper(l.p.id, l.grams) : '<div class="stepper"><button data-action="dec" data-id="' + esc(l.key) + '" aria-label="Меньше">−</button><span>' + l.qty + '</span><button data-action="inc" data-id="' + esc(l.key) + '" aria-label="Больше">+</button></div>') +
-        '<div class="price" style="margin-top:4px">' + (l.grams || l.piece ? '≈ ' : '') + fmt(l.sum) + '</div></div></div>';
-    }).join('') + cartNotice();
+    return goalHTML() + lines.map(function (l) {
+      return '<div class="line"><button class="line__img" data-action="open-product" data-id="' + esc(l.p.id) + '" aria-label="' + esc(l.p.name) + '">' + mediaHTML(l.p.image, '', catImage(l.p.category)) + '</button>' +
+        '<div class="line__main"><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? priceText(l.p) : l.piece ? priceText(l.p) + ' · 1 ' + pieceUnit(l.p) + ' ≈ ' + pieceGrams(l.p) : fmt(l.p.price) + ' · ' + esc(l.p.weight)) + '</div>' +
+        '<div class="line__foot">' + (l.grams ? weightStepper(l.p.id, l.grams) : '<div class="stepper"><button data-action="dec" data-id="' + esc(l.key) + '" aria-label="Меньше">−</button><span>' + l.qty + '</span><button data-action="inc" data-id="' + esc(l.key) + '" aria-label="Больше">+</button></div>') +
+        '<b class="price">' + (l.grams || l.piece ? '≈ ' : '') + fmt(l.sum) + '</b></div></div></div>';
+    }).join('') + '<button class="clear-link" data-action="clear-cart">Очистить корзину</button>' + shelfHTML('Добавить к заказу', cartExtras()) + cartNotice();
   }
   // условия заказа: раньше всплывали на входе, теперь ждут в корзине
   function minOrder() {
@@ -569,20 +707,20 @@
     var n = CFG.notice, min = minOrder();
     if (!n) return '';
     var items = (min ? ['Минимальный заказ от ' + fmt(min) + '. Стоимость доставки зависит от района, покажем её при оформлении.'] : []).concat(n.items);
-    return '<div class="note"><b>' + esc(n.title) + '</b><ul>' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+    return '<details class="note"><summary>' + esc(n.title) + '</summary><ul>' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
   }
   function cartSheetFoot() {
     if (!cartLines().length) return '';
-    var left = minOrder() - cartTotal();
-    return (left > 0 ? '<p class="cart-min">До минимального заказа ещё ' + fmt(left) + '</p>' : '') + (approx() ? '<p class="muted" style="margin:0 0 8px;font-size:13px">Сумма примерная: точную стоимость уточним при взвешивании.</p>' : '') + '<div class="row big"><span>Итого за товары</span><b class="price">' + approx() + fmt(cartTotal()) + '</b></div>' +
-      '<button class="btn" data-action="checkout">Оформить заказ</button>' +
-      '<button class="btn btn--ghost" data-action="clear-cart">Очистить корзину</button>';
+    return (approx() ? '<p class="muted foot-note">Сумма примерная: точную стоимость уточним при взвешивании.</p>' : '') +
+      '<button class="btn btn--total" data-action="checkout"><span>Оформить заказ</span><b>' + approx() + fmt(cartTotal()) + '</b></button>';
   }
   function openCart() { openSheet('cart', 'Корзина', cartSheetBody(), cartSheetFoot()); }
   function refreshCartSheet() {
     var sh = sheetEl('cart');
     if (!sh) return;
+    var row = sh.querySelector('.shelf__row'), x = row ? row.scrollLeft : 0;
     sh.querySelector('.sheet__body').innerHTML = cartSheetBody();
+    row = sh.querySelector('.shelf__row'); if (row) row.scrollLeft = x;
     var foot = sh.querySelector('.sheet__foot');
     if (foot) { foot.innerHTML = cartSheetFoot(); foot.hidden = !foot.innerHTML; }
   }
@@ -609,12 +747,17 @@
     if (!el) return;
     var a = el.dataset.action, id = el.dataset.id;
     switch (a) {
-      case 'add': setQty(id, 1); haptic('light'); break;
+      case 'add': fly(el); setQty(id, 1); haptic('light'); break;
       case 'inc': setQty(id, (state.cart[id] || 0) + 1); haptic('select'); break;
       case 'dec': setQty(id, (state.cart[id] || 0) - 1); haptic('select'); break;
-      case 'w-inc': var wg = gramsInCart(id); setWeight(id, stepW(id, wg, 1)); haptic(wg ? 'select' : 'light'); break;
+      case 'w-inc': var wg = gramsInCart(id); if (!wg) fly(el); setWeight(id, stepW(id, wg, 1)); haptic(wg ? 'select' : 'light'); break;
       case 'w-dec': setWeight(id, stepW(id, gramsInCart(id), -1)); haptic('select'); break;
+      case 'w-set': if (!gramsInCart(id)) fly(el); setWeight(id, Number(el.dataset.g)); haptic('select'); break;
       case 'open-product': openProduct(id); break;
+      case 'open-col': openCategory('col:' + el.dataset.col); break;
+      case 'switch-cat': switchCategory(el.dataset.cat); break;
+      case 'open-zone': openZone(); break;
+      case 'set-zone': setZone(id); break;
       case 'open-cat': openCategory(el.dataset.cat); break;
       case 'open-cart': openCart(); break;
       case 'clear-cart': clearCart(); closeSheet('cart'); break;
@@ -629,7 +772,7 @@
         if (openCat) repaintOpen(); else renderCatalog();
         break;
       case 'banner':
-        if (el.dataset.cat) openCategory(el.dataset.cat); else scrollToGroup(0);
+        if (el.dataset.col) openCategory('col:' + el.dataset.col); else if (el.dataset.cat) openCategory(el.dataset.cat); else scrollToGroup(0);
         break;
       case 'home':
         closeAll(); if ($('#search').value) clearSearch(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -644,6 +787,23 @@
         if (window.App && window.App.onAction) window.App.onAction(a, el);
     }
   });
+
+  // товар «улетает» в корзину: видно, куда он попал
+  function fly(btn) {
+    var box = btn.closest('.card, .sheet'), img = box && box.querySelector('.card__img img, .hero-img img'), to = document.querySelector('#tabbar [data-action="open-cart"]');
+    if (!img || !to || !img.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var a = img.getBoundingClientRect(), b = to.getBoundingClientRect(), c = document.createElement('img');
+    c.src = img.currentSrc || img.src; c.className = 'fly'; c.alt = '';
+    c.style.cssText = 'left:' + (a.left + a.width / 2 - 36) + 'px;top:' + (a.top + a.height / 2 - 36) + 'px';
+    document.body.appendChild(c);
+    var dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + 16 - (a.top + a.height / 2);
+    c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + dx * 0.4 + 'px,' + (dy * 0.4 - 50) + 'px) scale(.8)', opacity: 1, offset: 0.45 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.2)', opacity: 0.4 }], { duration: 480, easing: 'cubic-bezier(.4,0,.6,1)' })
+      .onfinish = function () {
+        c.remove();
+        var n = document.querySelector('.tab__n');
+        if (n) n.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 260 });
+      };
+  }
 
   var searchTimer;
   $('#search').addEventListener('input', function (e) {
