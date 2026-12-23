@@ -3,7 +3,7 @@
   'use strict';
   var A = window.App;
   if (!A) return;
-  var esc = A.esc, fmt = A.fmt, $ = A.$, CFG = A.cfg, WA = A.wa;
+  var esc = A.esc, fmt = A.fmt, $ = A.$, CFG = A.cfg, WA = A.wa, U = window.ShopUtils;
 
   // Статусы. В таблице владелец выбирает их из выпадающего списка — значения совпадают дословно.
   var FLOW = {
@@ -12,7 +12,7 @@
   };
   var STATUS_HINT = {
     'Новый': 'Заказ принят, скоро подтвердим',
-    'Готовится': 'Кухня готовит ваш заказ',
+    'Готовится': 'Собираем ваш заказ',
     'В пути': 'Курьер уже едет к вам',
     'Готов к выдаче': 'Можно забирать',
     'Выполнен': 'Заказ выполнен. Приятного аппетита!',
@@ -20,6 +20,10 @@
   };
 
   var co = null; // состояние формы оформления
+
+  // Запрос номера работает только внутри мессенджера. Скрипт MAX подключён и в обычном браузере, но там initData пустой.
+  var IN_MAX = !!(WA && WA.initData && WA.requestContact);
+  var MAX_LOGO = '<svg viewBox="0 0 43 42" width="22" height="22" aria-hidden="true"><defs><linearGradient id="maxg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4cf"/><stop offset=".5" stop-color="#53e"/><stop offset="1" stop-color="#93d"/></linearGradient></defs><path fill="url(#maxg)" fill-rule="evenodd" clip-rule="evenodd"' + ' d="M21.47 41.88c-4.11 0-6.02-.6-9.34-3-2.1 2.7-8.75 4.81-9.04 1.2 0-2.71-.6-5-1.28-7.5C1 29.5.08 26.07.08 21.1.08 9.23 9.82.3 21.36.3c11.55 0 20.6 9.37 20.6 20.91a20.6 20.6 0 0 1-20.49 20.67m.17-31.32c-5.62-.29-10 3.6-10.97 9.7-.8 5.05.62 11.2 1.83 11.52.58.14 2.04-1.04 2.95-1.95a10.4 10.4 0 0 0 5.08 1.81 10.7 10.7 0 0 0 11.19-9.97 10.7 10.7 0 0 0-10.08-11.1Z"/></svg>';
 
   // ---------- вспомогательное ----------
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
@@ -69,53 +73,97 @@
   function openCheckout() {
     var d = A.state.data, profile = A.store('profile') || {}, u = userUnsafe();
     var name = profile.name || (u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : '');
-    var pl = A.getPlace() || {};
-    var isPickup = A.getMode() === 'pickup' && d.pickup.length > 0;
-    if (!isPickup && !d.zones.length) isPickup = true;
+    var pl = A.store('place') || {}; // так адрес хранила прошлая версия сайта
+    var zoneId = profile.zoneId || pl.zoneId;
+    var hasDelivery = d.zones.length > 0, hasPickup = d.pickup.length > 0;
     co = {
-      mode: isPickup ? 'pickup' : 'delivery',
-      zoneId: (pl.zoneId && d.zones.some(function (z) { return z.id === pl.zoneId; })) ? pl.zoneId : (d.zones.length ? d.zones[0].id : ''),
-      pickupId: (pl.pickupId && d.pickup.some(function (p) { return p.id === pl.pickupId; })) ? pl.pickupId : (d.pickup.length ? d.pickup[0].id : ''),
+      mode: hasDelivery ? 'delivery' : 'pickup',
+      zoneId: d.zones.some(function (z) { return z.id === zoneId; }) ? zoneId : (d.zones.length ? d.zones[0].id : ''),
+      pickupId: d.pickup.length ? d.pickup[0].id : '',
       day: firstDayWithSlots(), slot: '',
-      name: name, phone: profile.phone || '', address: pl.address || profile.address || '', comment: '',
-      hasDelivery: false, hasPickup: false, sending: false // способ выбран на главном экране, переключатель скрыт
+      name: name, phone: U.formatPhone(profile.phone || ''), address: profile.address || pl.address || '', flat: profile.flat || '', comment: '',
+      hasDelivery: hasDelivery, hasPickup: hasPickup, sending: false
     };
     if (co.day === 0 && slotsFor(0).some(function (x) { return x.ok; })) co.slot = 'asap'; // по умолчанию «как можно скорее»
-    var phoneBtn = (WA && WA.requestContact) ? '<button type="button" class="btn btn--ghost btn--sm" data-action="co-phone">Из MAX</button>' : '';
     var body =
       '<div class="seg" id="co-seg"></div>' +
-      '<div class="field" data-f="name"><label for="co-name">Имя</label><input id="co-name" autocomplete="name" maxlength="60" value="' + esc(co.name) + '"></div>' +
-      '<div class="field" data-f="phone"><label for="co-phone">Телефон</label><div class="row" style="gap:8px"><input id="co-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00" value="' + esc(co.phone) + '">' + phoneBtn + '</div></div>' +
+      '<div class="field" data-f="name"><label for="co-name">Имя</label><input id="co-name" autocomplete="name" maxlength="60" enterkeyhint="next" value="' + esc(co.name) + '"></div>' +
+      '<div class="field" data-f="phone"><label for="co-phone">Телефон</label><input id="co-phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="+7 (900) 000-00-00" value="' + esc(co.phone) + '">' +
+      (IN_MAX ? '<button type="button" class="btn btn--max" data-action="co-phone">' + MAX_LOGO + '<span>Подставить номер из MAX</span></button>' : '') + '</div>' +
       '<div id="co-dyn"></div>' +
-      '<div class="field"><label>День</label><div class="slots" id="co-days"></div></div>' +
-      '<div class="field" data-f="slot"><label>Время</label><div class="slots" id="co-slots"></div></div>' +
-      '<div class="field"><label for="co-comment">Комментарий</label><textarea id="co-comment" maxlength="300" placeholder="Домофон, этаж, пожелания"></textarea></div>' +
+      '<div class="field"><span class="lbl">День</span><div class="slots" id="co-days"></div></div>' +
+      '<div class="field" data-f="slot"><span class="lbl">Время</span><div class="slots" id="co-slots"></div></div>' +
+      '<div class="field"><label for="co-comment">Комментарий</label><textarea id="co-comment" maxlength="300" placeholder="Пожелания к заказу или курьеру"></textarea></div>' +
       '<div class="totals" id="co-totals"></div>';
     var foot = '<div class="err" id="co-err" hidden></div><button class="btn" id="co-submit" data-action="co-submit">Заказать</button>';
-    var sh = A.openSheet('checkout', 'Оформление', body, foot);
+    var sh = A.openSheet('checkout', 'Оформление', body, foot, { form: true });
 
     sh.addEventListener('input', function (e) {
       var t = e.target;
       if (t.id === 'co-name') co.name = t.value;
-      else if (t.id === 'co-phone') co.phone = t.value;
-      else if (t.id === 'co-address') co.address = t.value;
+      else if (t.id === 'co-phone') { maskPhone(t, e); co.phone = t.value; }
+      else if (t.id === 'co-flat') co.flat = t.value;
+      else if (t.id === 'co-address') { co.address = t.value; suggest(t.value); }
       else if (t.id === 'co-comment') co.comment = t.value;
-      var f = t.closest('.field'); if (f) f.classList.remove('is-bad');
-      if (t.id === 'co-name' || t.id === 'co-phone' || t.id === 'co-address') saveProfile(); // запоминаем, даже если заказ не оформили
+      clearErr(t.closest('.field'));
+      if (t.id !== 'co-comment') saveProfileSoon(); // запоминаем, даже если заказ не оформили
     });
     sh.addEventListener('change', function (e) {
-      if (e.target.id === 'co-zone') { co.zoneId = e.target.value; renderDyn(); renderTotals(); }
+      if (e.target.id === 'co-zone') { co.zoneId = e.target.value; saveProfileSoon(); renderDyn(); renderTotals(); }
       if (e.target.id === 'co-point') { co.pickupId = e.target.value; renderDyn(); }
     });
     renderSeg(); renderDyn(); renderDays(); renderSlots(); renderTotals();
   }
 
+  // Маска: меняем поле, только если вид отличается, и возвращаем курсор к той же цифре.
+  function maskPhone(inp, e) {
+    var raw = inp.value, del = !!(e && e.inputType && e.inputType.indexOf('delete') === 0);
+    var caret = inp.selectionStart, atEnd = caret == null || caret >= raw.length;
+    if (del && !atEnd && raw.replace(/\D/g, '') === co.phone.replace(/\D/g, '')) { // стёрли скобку или дефис: убираем цифру перед ними
+      var cutAt = raw.slice(0, caret).search(/\d\D*$/);
+      if (cutAt > 1) { raw = raw.slice(0, cutAt) + raw.slice(cutAt + 1); caret = cutAt; }
+    }
+    var out = U.formatPhone(raw, del);
+    if (out === raw) return;
+    var before = raw.slice(0, caret || 0).replace(/\D/g, '').length;
+    inp.value = out;
+    var pos = out.length;
+    if (!atEnd) { pos = 0; for (var n = 0; pos < out.length && n < before; pos++) if (/\d/.test(out.charAt(pos))) n++; }
+    try { inp.setSelectionRange(pos, pos); } catch (x) {}
+  }
+
+  // Подсказки адреса DaData: включаются, когда в config.js вписан dadataToken. Без ключа поле работает как обычное.
+  var sugTimer, sugSeq = 0;
+  function suggest(v) {
+    clearTimeout(sugTimer);
+    var seq = ++sugSeq;
+    if (!CFG.dadataToken) return;
+    if (v.trim().length < 3) { paintSuggest([]); return; }
+    sugTimer = setTimeout(function () {
+      var q = { query: v, count: 5 };
+      if (CFG.dadataCity) { q.locations = [{ city: CFG.dadataCity }]; q.restrict_value = true; }
+      fetch('https://suggestions.dadata.ru/suggestions/api/4_1/rs/suggest/address', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Token ' + CFG.dadataToken }, body: JSON.stringify(q)
+      }).then(function (r) { return r.json(); })
+        .then(function (r) { if (seq === sugSeq) paintSuggest((r.suggestions || []).map(function (x) { return x.value; })); })
+        .catch(function () { if (seq === sugSeq) paintSuggest([]); });
+    }, 250);
+  }
+  function paintSuggest(list) {
+    var el = $('#co-suggest'); if (!el) return;
+    el.innerHTML = list.map(function (v) { return '<button type="button" data-action="co-suggest" data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('');
+    el.hidden = !list.length;
+  }
+
+  var saveTimer;
+  function saveProfileSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveProfile, 400); }
   function saveProfile() {
     var old = A.store('profile') || {};
     A.store('profile', {
       name: co.name.trim() || old.name || '',
       phone: co.phone.trim() || old.phone || '',
-      address: co.address.trim() || old.address || ''
+      address: co.address.trim() || old.address || '',
+      flat: co.flat.trim(), zoneId: co.zoneId
     });
   }
 
@@ -131,7 +179,7 @@
     var el = $('#co-dyn'); if (!el) return;
     var d = A.state.data, html = '';
     if (co.mode === 'delivery') {
-      html += '<div class="field" data-f="zone"><label for="co-zone">Зона доставки</label><select id="co-zone">' +
+      html += '<div class="field" data-f="zone"><label for="co-zone">Район доставки</label><select id="co-zone">' +
         d.zones.map(function (z) {
           var price = Number(z.price) ? fmt(z.price) : 'бесплатно';
           return '<option value="' + esc(z.id) + '"' + (z.id === co.zoneId ? ' selected' : '') + '>' + esc(z.name) + ' · ' + price + '</option>';
@@ -144,7 +192,8 @@
         if (Number(z.freeFrom)) bits.push('Бесплатно от ' + fmt(z.freeFrom));
         if (bits.length) html += '<p class="hint">' + bits.join(' · ') + '</p>';
       }
-      html += '<div class="field" data-f="address"><label for="co-address">Адрес</label><input id="co-address" autocomplete="street-address" maxlength="200" placeholder="Улица, дом, квартира" value="' + esc(co.address) + '"></div>';
+      html += '<div class="field" data-f="address"><label for="co-address">Улица и дом</label><input id="co-address" autocomplete="address-line1" maxlength="150" enterkeyhint="next" placeholder="Например: 9 Мая, 58" value="' + esc(co.address) + '"><div class="suggest" id="co-suggest" hidden></div></div>' +
+        '<div class="field" data-f="flat"><label for="co-flat">Квартира, подъезд, этаж</label><input id="co-flat" autocomplete="address-line2" maxlength="45" placeholder="Если частный дом, оставьте пустым" value="' + esc(co.flat) + '"></div>';
     } else {
       html += '<div class="field" data-f="point"><label for="co-point">Где забрать</label><select id="co-point">' +
         d.pickup.map(function (p) {
@@ -183,12 +232,12 @@
   function renderTotals() {
     var el = $('#co-totals'); if (!el) return;
     var c = calc(), html = '';
-    html += '<div class="row"><span>Блюда</span><span>' + A.approx() + fmt(c.sub) + '</span></div>';
+    html += '<div class="row"><span>Товары</span><span>' + A.approx() + fmt(c.sub) + '</span></div>';
     if (co.mode === 'delivery') {
       html += '<div class="row"><span>Доставка</span><span>' + (c.fee ? fmt(c.fee) : 'бесплатно') + '</span></div>';
       var free = c.zone ? Number(c.zone.freeFrom) || 0 : 0;
-      if (free > 0 && c.sub < free) html += '<p class="hint">Добавьте блюд на ' + fmt(free - c.sub) + ' — доставка будет бесплатной</p>';
-      if (c.minOrder > c.sub) html += '<p class="err">Минимальный заказ для этой зоны — ' + fmt(c.minOrder) + '</p>';
+      if (free > 0 && c.sub < free) html += '<p class="hint">Добавьте товаров на ' + fmt(free - c.sub) + ', и доставка будет бесплатной</p>';
+      if (c.minOrder > c.sub) html += '<p class="err">Минимальный заказ для этого района: ' + fmt(c.minOrder) + '</p>';
     }
     html += '<div class="row big"><span>Итого</span><span>' + A.approx() + fmt(c.total) + '</span></div>';
     if (A.approx()) html += '<p class="hint">Сумма примерная: точную посчитаем после нарезки</p>';
@@ -197,22 +246,44 @@
   }
 
   function showErr(msg) { var e = $('#co-err'); if (!e) return; e.textContent = msg || ''; e.hidden = !msg; }
-  function bad(f) { var el = document.querySelector('#co-dyn [data-f="' + f + '"], [data-f="' + f + '"]'); if (el) el.classList.add('is-bad'); }
+  // ошибку пишем прямо под полем
+  function bad(f, msg) {
+    var el = document.querySelector('.sheet[data-sheet="checkout"] [data-f="' + f + '"]'); if (!el) return;
+    el.classList.add('is-bad');
+    var inp = el.querySelector('input, select'); if (inp) inp.setAttribute('aria-invalid', 'true');
+    var p = el.querySelector('.err') || el.appendChild(document.createElement('p'));
+    p.className = 'err'; p.textContent = msg;
+  }
+  function clearErr(el) {
+    if (!el || !el.classList.contains('is-bad')) return;
+    el.classList.remove('is-bad');
+    var p = el.querySelector('.err'), inp = el.querySelector('[aria-invalid]');
+    if (p) p.remove();
+    if (inp) inp.removeAttribute('aria-invalid');
+    if (!document.querySelector('.is-bad')) showErr('');
+  }
 
+  // Возвращает текст общей ошибки или пустую строку. Ошибки полей показывает на местах.
   function validate() {
-    var digits = co.phone.replace(/\D/g, '');
-    var c = calc(), errs = [];
-    document.querySelectorAll('.is-bad').forEach(function (n) { n.classList.remove('is-bad'); });
-    if (!A.cartLines().length) errs.push('Корзина пуста');
-    if (co.name.trim().length < 2) { errs.push('Укажите имя'); bad('name'); }
-    if (digits.length < 10) { errs.push('Проверьте телефон'); bad('phone'); }
+    var c = calc(), fields = 0;
+    document.querySelectorAll('.is-bad').forEach(clearErr);
+    function need(ok, f, msg) { if (!ok) { bad(f, msg); fields++; } }
+    need(co.name.trim().length >= 2, 'name', 'Напишите, как к вам обращаться');
+    need(U.isPhone(co.phone), 'phone', 'Проверьте номер: после +7 должно быть 10 цифр');
     if (co.mode === 'delivery') {
-      if (!co.zoneId) errs.push('Выберите зону доставки');
-      if (co.address.trim().length < 5) { errs.push('Укажите адрес'); bad('address'); }
-      if (c.minOrder > c.sub) errs.push('Минимальный заказ — ' + fmt(c.minOrder));
-    } else if (!co.pickupId) errs.push('Выберите точку самовывоза');
-    if (!co.slot) { errs.push('Выберите время'); bad('slot'); }
-    return errs;
+      need(!!co.zoneId, 'zone', 'Выберите район доставки');
+      need(U.isStreet(co.address), 'address', 'Укажите улицу и номер дома, например: 9 Мая, 58');
+    } else need(!!co.pickupId, 'point', 'Выберите, где забрать заказ');
+    need(!!co.slot, 'slot', 'Выберите время');
+    if (!A.cartLines().length) return 'В корзине нет товаров';
+    if (fields) {
+      var first = document.querySelector('.is-bad'), inp = first.querySelector('input, select');
+      first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (inp) inp.focus({ preventScroll: true });
+      return fields > 1 ? 'Проверьте поля, отмеченные красным' : 'Проверьте поле, отмеченное красным';
+    }
+    if (co.mode === 'delivery' && c.minOrder > c.sub) return 'Минимальный заказ ' + fmt(c.minOrder) + '. Добавьте товаров ещё на ' + fmt(c.minOrder - c.sub);
+    return '';
   }
 
   // ---------- отправка ----------
@@ -225,13 +296,18 @@
     return 'ВЕС: ' + list + '. Итого с весом ≈ ' + calc().total + ' ₽' + (text ? '\n' + text : '');
   }
 
+  function fullAddress() {
+    var flat = co.flat.trim();
+    return co.address.trim() + (flat ? ', ' + (/^\d+$/.test(flat) ? 'кв. ' : '') + flat : '');
+  }
+
   function payload() {
     return {
       action: 'order',
       items: A.cartLines().map(function (l) { return l.grams ? { id: l.p.id, qty: l.qty, grams: l.grams } : { id: l.p.id, qty: l.qty }; }),
       mode: co.mode, zoneId: co.mode === 'delivery' ? co.zoneId : '', pickupId: co.mode === 'pickup' ? co.pickupId : '',
       date: ymd(dayDate(co.day)), slot: co.slot,
-      name: co.name.trim(), phone: co.phone.trim(), address: co.mode === 'delivery' ? co.address.trim() : '',
+      name: co.name.trim(), phone: co.phone.trim(), address: co.mode === 'delivery' ? fullAddress() : '',
       comment: orderComment(),
       initData: (WA && WA.initData) || ''
     };
@@ -251,15 +327,15 @@
       total: serverOrder && serverOrder.total != null ? serverOrder.total : c.total,
       fee: serverOrder && serverOrder.delivery != null ? serverOrder.delivery : c.fee,
       slot: slotText(),
-      where: co.mode === 'delivery' ? (co.address.trim() + (z ? ' (' + z.name + ')' : '')) : (p ? p.name + ', ' + p.address : ''),
+      where: co.mode === 'delivery' ? (fullAddress() + (z ? ' (' + z.name + ')' : '')) : (p ? p.name + ', ' + p.address : ''),
       items: A.cartLines().map(function (l) { return { id: l.p.id, grams: l.grams, name: l.p.name + (l.grams ? ', ' + l.weight : ''), qty: l.qty, sum: l.sum }; })
     };
   }
 
   function submit() {
     if (co.sending) return;
-    var errs = validate();
-    if (errs.length) { showErr(errs[0]); A.haptic('error'); return; }
+    var err = validate();
+    if (err) { showErr(err); A.haptic('error'); return; }
     showErr('');
     co.sending = true;
     var btn = $('#co-submit'); btn.disabled = true; btn.classList.add('is-loading'); btn.innerHTML = '<span class="spin" aria-hidden="true"></span><span>Отправляем…</span>';
@@ -280,18 +356,42 @@
       var list = A.store('orders') || [];
       list.unshift(o);
       A.store('orders', list.slice(0, 30));
-      A.store('profile', { name: co.name.trim(), phone: co.phone.trim(), address: co.address.trim() });
+      clearTimeout(saveTimer); saveProfile();
       A.clearCart();
       A.closeSheet('checkout'); A.closeSheet('cart');
       A.haptic('success');
-      syncOrdersBtn();
       openOrder(o.id);
     }).catch(function (e) {
       co.sending = false;
       btn.disabled = false; btn.classList.remove('is-loading'); renderTotals();
-      showErr(e && e.message && e.message !== 'Failed to fetch' ? e.message : 'Нет связи. Проверьте интернет и повторите');
+      showErr(errText(e));
       A.haptic('error');
     });
+  }
+
+  function errText(e) {
+    var m = (e && e.message) || '';
+    // скрипт приёма заказов не нашёл товары в своей таблице: покупатель тут ни при чём
+    if (/нет доступных/i.test(m)) return 'Магазин пока не смог принять заказ. Корзина и адрес сохранены, попробуйте чуть позже.';
+    if (e instanceof TypeError || e instanceof SyntaxError || !m) return 'Не получилось связаться с магазином. Проверьте интернет и повторите, корзина сохранена.';
+    return m;
+  }
+
+  // ---------- номер из MAX ----------
+  function phoneFromMax(btn) {
+    function fail(code) {
+      bad('phone', /refused/.test(code) ? 'Вы не поделились номером. Введите его вручную.' : 'MAX не передал номер. Введите его вручную.');
+      var i = $('#co-phone'); if (i) i.focus();
+    }
+    clearErr(btn.closest('.field'));
+    btn.disabled = true;
+    Promise.resolve().then(function () { return WA.requestContact(); }).then(function (r) {
+      if (!r || !r.phone) { fail((r && r.error && r.error.code) || ''); return; }
+      co.phone = U.formatPhone('+' + String(r.phone).replace(/\D/g, ''));
+      var i = $('#co-phone'); if (i) i.value = co.phone;
+      saveProfileSoon();
+    }).catch(function (e) { fail(String((e && e.error && e.error.code) || (e && e.code) || e)); })
+      .then(function () { btn.disabled = false; });
   }
 
   // ---------- заказы и статусы ----------
@@ -362,7 +462,10 @@
 
   function openOrders() {
     var list = orders();
-    if (!list.length) { A.toast('Заказов пока нет'); return; }
+    if (!list.length) {
+      A.openSheet('orders', 'Мои заказы', '<div class="empty"><p>Здесь появятся ваши заказы: состав, сумма и статус.</p><button class="btn" data-action="home">Выбрать продукты</button></div>', '');
+      return;
+    }
     var sh = A.openSheet('orders', 'Мои заказы', '<div id="orders-list"></div>', '');
     var f = sh.querySelector('.sheet__foot'); if (f) f.remove();
     function paint() {
@@ -400,21 +503,16 @@
     A.openCart();
   }
 
-  function syncOrdersBtn() { var b = $('#ordersBtn'); if (b) b.hidden = orders().length === 0; }
-
   // ---------- подключение к каталогу ----------
   A.onCheckout = openCheckout;
   A.onAction = function (a, el) {
     switch (a) {
       case 'co-mode': if (co) { co.mode = el.dataset.v; renderSeg(); renderDyn(); renderTotals(); A.haptic('select'); } break;
       case 'co-day': if (co) { co.day = Number(el.dataset.i); renderDays(); renderSlots(); A.haptic('select'); } break;
-      case 'co-slot': if (co) { co.slot = el.dataset.v; renderSlots(); var f = document.querySelector('[data-f="slot"]'); if (f) f.classList.remove('is-bad'); A.haptic('select'); } break;
-      case 'co-phone':
-        if (WA && WA.requestContact) {
-          WA.requestContact().then(function (r) {
-            if (r && r.phone) { co.phone = '+' + String(r.phone).replace(/^\+/, ''); var i = $('#co-phone'); if (i) i.value = co.phone; }
-          }).catch(function () { A.toast('Не удалось получить номер, введите вручную'); });
-        }
+      case 'co-slot': if (co) { co.slot = el.dataset.v; renderSlots(); var f = document.querySelector('[data-f="slot"]'); clearErr(f); A.haptic('select'); } break;
+      case 'co-phone': phoneFromMax(el); break;
+      case 'co-suggest':
+        co.address = el.dataset.v; $('#co-address').value = co.address; paintSuggest([]); clearErr(el.closest('.field')); saveProfileSoon(); $('#co-flat').focus();
         break;
       case 'co-submit': submit(); break;
       case 'open-orders': openOrders(); break;
@@ -423,7 +521,6 @@
     }
   };
   A.onReady = function () {
-    syncOrdersBtn();
     // Диплинк https://max.ru/<бот>?startapp=order_<номер>
     try {
       var sp = WA && WA.initDataUnsafe && WA.initDataUnsafe.start_param;

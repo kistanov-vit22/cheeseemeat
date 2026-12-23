@@ -242,7 +242,7 @@ function doPost(e) {
 
     // состав и цены считаем на сервере, значениям с клиента не доверяем
     var cat = {};
-    catalog_().forEach(function (p) { cat[p.id] = p; });
+    siteCatalog_(body.items).forEach(function (p) { cat[p.id] = p; });
     var items = [], subtotal = 0;
     (body.items || []).slice(0, 60).forEach(function (it) {
       var p = cat[String(it.id)], qty = Math.floor(Number(it.qty));
@@ -251,12 +251,12 @@ function doPost(e) {
       subtotal += p.price * qty;
       items.push(p.name + ' × ' + qty + ' = ' + p.price * qty);
     });
-    if (!items.length) return json_({ error: 'В заказе нет доступных блюд. Обновите меню.' });
+    if (!items.length) return json_({ error: 'В заказе нет доступных товаров. Обновите каталог.' });
 
     var mode = body.mode === 'pickup' ? 'pickup' : 'delivery';
     var delivery = 0, where = '';
     if (mode === 'delivery') {
-      var zone = zones_().filter(function (z) { return z.id === String(body.zoneId); })[0];
+      var zone = siteZones_().filter(function (z) { return z.id === String(body.zoneId); })[0];
       if (!zone) return json_({ error: 'Выберите зону доставки' });
       if (subtotal < zone.minOrder) return json_({ error: 'Минимальный заказ для этой зоны — ' + zone.minOrder + ' ₽' });
       delivery = (zone.freeFrom > 0 && subtotal >= zone.freeFrom) ? 0 : zone.price;

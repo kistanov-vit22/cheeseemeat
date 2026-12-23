@@ -1,4 +1,0 @@
-/* Нижний отступ в окнах категорий: плашка корзины (fixed) больше не закрывает последний ряд товаров */
-.sheet--full .sheet__body:last-child { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
-/* Самовывоз пока отключён: прячем его в окнах выбора способа получения */
-.opt[data-v="pickup"] { display: none !important; }

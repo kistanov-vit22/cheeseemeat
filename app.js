@@ -1,8 +1,9 @@
-/* Каталог, выбор способа получения, корзина. Оформление заказа — в checkout.js */
+/* Каталог, поиск, корзина. Оформление заказа — в checkout.js */
 (function () {
   'use strict';
 
   var CFG = window.APP_CONFIG;
+  var U = window.ShopUtils;
   var WA = window.WebApp || null; // есть только внутри MAX
 
   // ---------- утилиты ----------
@@ -12,7 +13,7 @@
     });
   }
   function fmt(n) {
-    return Math.round(n).toLocaleString('ru-RU').replace(/ /g, ' ') + ' ' + CFG.currency;
+    return Math.round(n).toLocaleString('ru-RU').replace(/\s/g, '\u00a0') + '\u00a0' + CFG.currency; // неразрывные пробелы: «600 ₽» не рвётся
   }
   function $(sel, root) { return (root || document).querySelector(sel); }
   function store(key, val) {
@@ -40,11 +41,10 @@
 
   // иконки (линейные, берут цвет текста)
   var ICON_PATHS = {
-    delivery: '<path d="M5 16v-5l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11v5"/><path d="M3.5 16h17v2.5h-3V16M6.5 16v2.5h-3M5 11h14"/><circle cx="8" cy="13.5" r=".7"/><circle cx="16" cy="13.5" r=".7"/>',
-    pickup: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
-    catalog: '<path d="M12 6c-2-1.3-5-1.5-8-1v13c3-.5 6-.3 8 1 2-1.3 5-1.5 8-1V5c-3-.5-6-.3-8 1z"/><path d="M12 6v13"/>',
     pin: '<path d="M12 21s-6-5.6-6-10.2A6 6 0 0 1 18 10.8C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>',
-    home: '<path d="M4 11l8-6.5 8 6.5"/><path d="M6 10v9h12v-9"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
+    back: '<path d="M15 6l-6 6 6 6"/>',
+    close: '<path d="M7 7l10 10M17 7L7 17"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/>',
     menu: '<path d="M5 8h14M5 12h14M5 16h14"/>',
     chevron: '<path d="M9 6l6 6-6 6"/>',
@@ -60,23 +60,16 @@
   var state = {
     data: { catalog: [], categories: [], zones: [], pickup: [], settings: {} },
     cart: store('cart') || {},     // { productId: qty }
-    mode: store('mode'),           // 'delivery' | 'pickup' | 'catalog' | null (ещё не выбирали)
-    place: store('place') || {},   // { address, zoneId, pickupId }
     query: '',
     group: 0,
+    meat: '',                      // выбранный вид мяса в открытом списке
   };
   var openCat = null;      // название открытой категории
-  var noticeShown = false; // подсказку показываем один раз за запуск
 
-  function mode() { return state.mode || 'catalog'; }
-  function canOrder() { return mode() === 'delivery' || mode() === 'pickup'; }
   function product(id) {
     for (var i = 0; i < state.data.catalog.length; i++) if (state.data.catalog[i].id === id) return state.data.catalog[i];
     return null;
   }
-  function zoneById(id) { var z = state.data.zones; for (var i = 0; i < z.length; i++) if (z[i].id === id) return z[i]; return null; }
-  function pointById(id) { var p = state.data.pickup; for (var i = 0; i < p.length; i++) if (p[i].id === id) return p[i]; return null; }
-
   // Весовой нарезной товар (cut): цена за 1 кг, покупатель выбирает диапазон веса.
   // Ключ в корзине — 'id@граммы' (нижняя граница диапазона), у штучных товаров — просто id.
   var W_MIN = 200, W_MAX = 3000, W_STEP = 100, W_SPAN = 50;
@@ -90,9 +83,19 @@
   function pieceOf(p) { return p && !p.cut && p.piece && p.piece.length ? p.piece : null; }
   function pieceGrams(p) { var a = pieceOf(p), lo = a[0], hi = a[a.length - 1]; return lo === hi ? lo + ' г' : lo + '–' + hi + ' г'; }
   function pieceRange(p) { var a = pieceOf(p), lo = a[0], hi = a[a.length - 1], pl = Math.round(p.price * lo / 1000); return lo === hi ? '≈ ' + fmt(pl) : '≈ ' + pl.toLocaleString('ru-RU') + '–' + fmt(p.price * hi / 1000); }
-  function priceText(p) { return fmt(p.price) + (p.cut || pieceOf(p) ? ' / кг' : ''); }
+  // Цену товаров на развес показываем за 100 г. Там, где меньше 500 г не продаём (пельмени, котлеты), оставляем за кг.
+  function byWeight(p) { return !!(p.cut || pieceOf(p)); }
+  function per100(p) { return byWeight(p) && !(p.weights && p.weights[0] >= 500); }
+  function fmt100(n) { return (Math.round(n) / 10).toLocaleString('ru-RU').replace(/\s/g, '\u00a0') + '\u00a0' + CFG.currency; }
+  function priceText(p) { return per100(p) ? fmt100(p.price) + ' / 100 г' : fmt(p.price) + (byWeight(p) ? ' / кг' : ''); }
+  function priceHTML(p) {
+    if (p.pricePending || !p.price) return '<span class="price">Цена уточняется</span>';
+    var old = p.oldPrice > p.price ? ' <s class="old">' + (per100(p) ? fmt100(p.oldPrice) : fmt(p.oldPrice)) + '</s>' : '';
+    return '<span class="price">' + priceText(p) + old + '</span>' + (per100(p) ? '<small class="perkg">' + fmt(p.price) + ' / кг</small>' : '');
+  }
+  function metaText(p) { return p.cut ? cutNote(p) : pieceOf(p) ? '1 ' + pieceUnit(p) + ' ≈ ' + pieceGrams(p) : esc(p.weight); }
   function pieceUnit(p) { return /сосиск/i.test(p.category || '') ? 'уп.' : 'шт'; }
-function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:8px">Цена за 1 кг — ' + fmt(p.price) + '. Вес ' + (pieceUnit(p) === 'уп.' ? 'упаковки' : 'штуки') + ' ≈ ' + pieceGrams(p) + ', он может отличаться, поэтому точную стоимость уточним при взвешивании.</p>' : ''; }
+  function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:8px">Цена за 1 кг — ' + fmt(p.price) + '. Вес ' + (pieceUnit(p) === 'уп.' ? 'упаковки' : 'штуки') + ' ≈ ' + pieceGrams(p) + ', он может отличаться, поэтому точную стоимость уточним при взвешивании.</p>' : ''; }
   function unitPrice(p, g) { if (pieceOf(p)) return Math.round(p.price * (p.piece[0] + p.piece[p.piece.length - 1]) / 2000); if (p.cut && p.weights) return Math.round(p.price * g / 1000); return p.cut ? Math.round(p.price * (g + spanOf(p) / 2) / 1000) : p.price; } // по середине диапазона
   function validKey(key) { var p = product(keyId(key)); return !!(p && p.available && !!p.cut === !!keyGrams(key)); }
   function gramsInCart(id) {
@@ -114,7 +117,7 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     state.cart = next;
     saveCart();
     renderQtyUI(id);
-    renderCartBar();
+    renderTabbar();
   }
   function maxW(id) { var p = product(id); return p && p.weights && p.weights.length ? p.weights[p.weights.length - 1] : (p && p.wmax) || W_MAX; }
   function stepW(id, g, dir) {
@@ -149,9 +152,9 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     if (qty <= 0) delete state.cart[id]; else state.cart[id] = Math.min(qty, 99);
     saveCart();
     renderQtyUI(keyId(id));
-    renderCartBar();
+    renderTabbar();
   }
-  function clearCart() { state.cart = {}; saveCart(); renderCartBar(); repaintOpen(); }
+  function clearCart() { state.cart = {}; saveCart(); renderTabbar(); repaintOpen(); }
 
   // ---------- загрузка данных ----------
   function normalize(d) {
@@ -170,6 +173,7 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
         cut: r.cut === true || String(r.cut).toLowerCase() === 'true', span: Number(r.span) || 0, wmin: Number(r.wmin) || 0, wstep: Number(r.wstep) || 0, wmax: Number(r.wmax) || 0,
         piece: Array.isArray(r.piece) ? r.piece.map(Number).filter(Boolean).sort(function (a, b) { return a - b; }) : null,
         weights: Array.isArray(r.weights) ? r.weights.map(Number).filter(Boolean).sort(function (a, b) { return a - b; }) : null,
+        meat: Array.isArray(r.meat) ? r.meat.map(String) : null,
         available: r.price !== null && !(r.available === false || String(r.available).toLowerCase() === 'false' || String(r.available) === '0' || String(r.available).toLowerCase() === 'нет'),
       };
     }).filter(function (p) { return p.id && p.name; });
@@ -211,15 +215,6 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     return { start: start, done: done };
   })();
 
-  // ---------- фото: проявляем после загрузки ----------
-  document.addEventListener('load', function (e) {
-    var t = e.target; if (t && t.tagName === 'IMG') t.classList.add('is-loaded');
-  }, true);
-  function revealCached() {
-    document.querySelectorAll('img[data-ph]:not(.is-loaded)').forEach(function (i) { if (i.complete && i.naturalWidth) i.classList.add('is-loaded'); });
-  }
-  new MutationObserver(revealCached).observe(document.body, { childList: true, subtree: true });
-
   function loadData() {
     if (!CFG.API_URL) return Promise.resolve(normalize(window.DEMO_DATA));
     return fetch(CFG.API_URL + '?action=bootstrap', { cache: 'no-store' })
@@ -250,7 +245,6 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
 
   function qtyControl(p) {
     if (p.pricePending) return '';
-    if (!canOrder()) return '<button class="btn btn--sm btn--ghost" data-action="open-mode">Заказать</button>';
     if (!p.available) return '<span class="muted">Нет в наличии</span>';
     if (p.cut) {
       var g = gramsInCart(p.id);
@@ -276,7 +270,7 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
   // у товара без своего фото показываем фото его категории, у категории без фото — заглушку
   function mediaHTML(image, emoji, fallback) {
     var src = image || fallback || '';
-    return src ? '<img src="' + esc(src) + '" alt="" loading="lazy" data-ph="1">' : PH;
+    return src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async" data-ph="1">' : PH;
   }
   document.addEventListener('error', function (e) {
     var t = e.target;
@@ -288,8 +282,8 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
       '<div class="card__img" data-action="open-product" data-id="' + esc(p.id) + '">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + (p.badge ? '<span class="pbadge">' + esc(p.badge) + '</span>' : '') + '</div>' +
       '<div class="card__body">' +
         '<div class="card__name" data-action="open-product" data-id="' + esc(p.id) + '">' + esc(p.name) + '</div>' +
-        '<div class="card__meta">' + (p.cut ? cutNote(p) : pieceOf(p) ? '1 ' + pieceUnit(p) + ' ≈ ' + pieceGrams(p) : esc(p.weight)) + '</div>' +
-        '<div class="card__foot"><span class="price">' + (p.pricePending ? 'Цена уточняется' : priceText(p)) + (p.oldPrice > p.price ? ' <s class="old">' + fmt(p.oldPrice) + '</s>' : '') + '</span><span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
+        '<div class="card__meta">' + metaText(p) + '</div>' +
+        '<div class="card__foot"><span class="prices">' + priceHTML(p) + '</span><span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
       '</div></article>';
   }
 
@@ -298,6 +292,41 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     return '<button class="card tile' + (soon ? ' tile--soon' : '') + '" data-action="open-cat" data-cat="' + esc(c.name) + '">' +
       '<span class="card__img">' + mediaHTML(c.image, c.emoji) + '</span>' +
       '<span class="card__body"><span class="card__name">' + esc(c.name) + '</span>' + (soon ? '<span class="soon">Скоро</span>' : '') + '</span></button>';
+  }
+
+  // ---------- вид мяса ----------
+  // Поле meat у товара важнее; если его нет, читаем название и описание. Молочку, бакалею и т. п. не трогаем.
+  function groupOf(cat) {
+    var cs = state.data.categories;
+    for (var i = 0; i < cs.length; i++) if (cs[i].name === cat) return cs[i].group;
+    return '';
+  }
+  function meatOf(p) {
+    if (p.meat) return p.meat;
+    if ((CFG.meatGroups || []).indexOf(groupOf(p.category)) < 0) return [];
+    return U.detectMeat(p.name + ' ' + p.description);
+  }
+  // Список товаров с фильтром. Фильтр появляется, когда в списке есть хотя бы два вида мяса.
+  function listHTML(items) {
+    var count = {}, unknown = 0;
+    items.forEach(function (p) { var m = meatOf(p); if (!m.length) unknown++; m.forEach(function (id) { count[id] = (count[id] || 0) + 1; }); });
+    var kinds = U.MEAT.filter(function (m) { return count[m.id]; }), bar = '', note = '';
+    if (!count[state.meat]) state.meat = '';
+    if (kinds.length > 1) {
+      bar = '<div class="filters" role="group" aria-label="Вид мяса">' + [{ id: '', title: 'Все', emoji: '' }].concat(kinds).map(function (m) {
+        var on = state.meat === m.id;
+        return '<button class="filter' + (on ? ' is-on' : '') + '" data-action="meat" data-v="' + m.id + '" aria-pressed="' + on + '">' + (m.emoji ? '<span aria-hidden="true">' + m.emoji + '</span>' : '') + m.title + (m.id ? '<i>' + count[m.id] + '</i>' : '') + '</button>';
+      }).join('') + '</div>';
+    }
+    if (state.meat) {
+      items = items.filter(function (p) { return meatOf(p).indexOf(state.meat) >= 0; });
+      if (unknown) note = '<p class="filters__note">Ещё ' + unknown + ' ' + plural(unknown, 'товар', 'товара', 'товаров') + ' без указания мяса. Они видны во вкладке «Все».</p>';
+    }
+    return bar + '<div class="grid">' + items.map(cardHTML).join('') + '</div>' + note;
+  }
+  function plural(n, one, few, many) {
+    var a = n % 10, b = n % 100;
+    return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
   }
 
   // быстрые категории кружками (только те, где уже есть товары)
@@ -314,42 +343,27 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
   function renderTabbar() {
     var n = cartCount();
     var tabs = [
-      ['home', 'catalog', 'Каталог', true],
-      ['tab-search', 'search', 'Поиск', false],
-      ['open-cart', 'cart', 'Корзина', false],
-      ['open-orders', 'orders', 'Заказы', false],
+      ['home', 'grid', 'Каталог'],
+      ['open-cart', 'cart', n ? approx() + fmt(cartTotal()) : 'Корзина'],
+      ['open-orders', 'orders', 'Заказы'],
     ];
     $('#tabbar').innerHTML = '<div class="tabbar__in">' + tabs.map(function (t) {
-      return '<button class="tab' + (t[3] ? ' is-on' : '') + '" data-action="' + t[0] + '">' + icon(t[1], 24) + '<span>' + t[2] + '</span>' +
-        (t[0] === 'open-cart' && n ? '<i class="tab__n">' + n + '</i>' : '') + '</button>';
+      var isCart = t[0] === 'open-cart';
+      return '<button class="tab' + (t[0] === 'home' ? ' is-on' : '') + (isCart && n ? ' has-items' : '') + '" data-action="' + t[0] + '"' +
+        (isCart ? ' aria-label="Корзина, товаров: ' + n + '"' : '') + '>' + icon(t[1], 24) + '<span>' + t[2] + '</span>' +
+        (isCart && n ? '<i class="tab__n">' + n + '</i>' : '') + '</button>';
     }).join('') + '</div>';
   }
 
   function renderHeader() {
-    $('#homeBtn').innerHTML = icon('home');
-    $('#searchBtn').innerHTML = icon('search');
     $('#menuBtn').innerHTML = icon('menu');
+    $('#searchIcon').innerHTML = icon('search', 20);
+    $('#searchClear').innerHTML = icon('close', 18);
+    $('#catsNext').innerHTML = icon('chevron', 18);
+    $('#catsPrev').innerHTML = icon('back', 18);
     $('#shopName').textContent = CFG.shopName;
     $('#tagline').textContent = CFG.tagline;
     document.title = CFG.shopName;
-  }
-
-  function renderPlaceBar() {
-    var b = $('#placeBar'), m = mode(), text, sub = '';
-    if (m === 'delivery') {
-      var z = zoneById(state.place.zoneId);
-      text = state.place.address || 'Укажите адрес доставки';
-      if (z) sub = z.name + (z.eta ? ' · ' + z.eta : '');
-      b.dataset.action = 'open-place';
-    } else if (m === 'pickup') {
-      var p = pointById(state.place.pickupId);
-      text = p ? p.name + ', ' + p.address : 'Выберите точку самовывоза';
-      b.dataset.action = 'open-place';
-    } else {
-      text = 'Онлайн-каталог · выберите способ получения';
-      b.dataset.action = 'open-mode';
-    }
-    b.innerHTML = icon('pin') + '<span class="placebar__t">' + esc(text) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + icon('chevron', 18);
   }
 
   function renderBanners() {
@@ -360,31 +374,75 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     }).join('');
   }
 
+  // Табы строим один раз, дальше только переключаем подсветку: перерисовка на каждый шаг прокрутки и давала мигание.
   function renderChips() {
     $('#cats').innerHTML = groups().map(function (g, i) {
-      return '<button class="chip' + (state.group === i ? ' is-active' : '') + '" data-action="chip" data-gi="' + i + '">' + esc(g) + '</button>';
+      return '<button class="chip" data-action="chip" data-gi="' + i + '">' + esc(g) + '</button>';
     }).join('');
+    setGroup(0);
+    updateCatsEdges();
+  }
+  function setGroup(i) {
+    state.group = i;
+    var box = $('#cats'), act = null;
+    box.querySelectorAll('.chip').forEach(function (c) {
+      var on = Number(c.dataset.gi) === i;
+      c.classList.toggle('is-active', on);
+      if (on) { act = c; c.setAttribute('aria-current', 'true'); } else c.removeAttribute('aria-current');
+    });
+    if (act) box.scrollTo({ left: act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2, behavior: 'smooth' });
+  }
+  // затухание и стрелка у края, за которым есть ещё табы
+  function updateCatsEdges() {
+    var box = $('#cats'), wrap = $('#catsWrap'), max = box.scrollWidth - box.clientWidth;
+    wrap.classList.toggle('more-left', box.scrollLeft > 4);
+    wrap.classList.toggle('more-right', box.scrollLeft < max - 4);
+  }
+
+  // Поиск: сначала категории, потом товары. Описание смотрим, только если по названию и категории пусто.
+  function searchHTML(q) {
+    var cats = state.data.categories.filter(function (c) { return catCount(c.name) && U.score(q, c.name + ' ' + c.group); });
+    var seen = {}, hits = [], weak = [];
+    state.data.catalog.forEach(function (p, i) {
+      if (seen[p.id]) return;
+      var byName = U.score(q, p.name), full = byName || U.score(q, p.name + ' ' + p.category + ' ' + groupOf(p.category));
+      if (full) { seen[p.id] = true; hits.push({ p: p, s: byName ? 10 + byName : full, i: i }); }
+      else if (U.score(q, p.name + ' ' + p.description)) { seen[p.id] = true; weak.push({ p: p, s: 0, i: i }); }
+    });
+    var items = (hits.length ? hits : weak).sort(function (a, b) { return b.p.available - a.p.available || b.s - a.s || a.i - b.i; }).map(function (h) { return h.p; });
+    if (!items.length && !cats.length) {
+      return '<div class="empty"><p>По запросу «' + esc(q) + '» ничего не нашли.<br>Проверьте слово или выберите раздел:</p><div class="found">' +
+        groups().map(function (g, i) { return '<button class="filter" data-action="go-group" data-gi="' + i + '">' + esc(g) + '</button>'; }).join('') + '</div></div>';
+    }
+    return '<section class="section">' +
+      (cats.length ? '<h2>Категории</h2><div class="found">' + cats.map(function (c) {
+        return '<button class="found__cat" data-action="open-cat" data-cat="' + esc(c.name) + '"><span class="found__img">' + mediaHTML(c.image) + '</span><span>' + esc(c.name) + '<small>' + catCount(c.name) + ' ' + plural(catCount(c.name), 'товар', 'товара', 'товаров') + '</small></span></button>';
+      }).join('') + '</div>' : '') +
+      (items.length ? '<h2>Товары <small class="muted">' + items.length + '</small></h2>' + listHTML(items) : '') + '</section>';
   }
 
   function renderCatalog() {
-    var q = state.query.trim().toLowerCase(), el = $('#catalog'), html = '', shown = 0;
-    $('#cats').hidden = !!q;
-    if (q) {
-      var seenQ = {}, items = state.data.catalog.filter(function (p) { if (seenQ[p.id] || (p.name + ' ' + p.description).toLowerCase().indexOf(q) < 0) return false; seenQ[p.id] = true; return true; });
-      shown = items.length;
-      html = '<section class="section"><div class="grid">' + items.map(cardHTML).join('') + '</div></section>';
-    } else {
-      groups().forEach(function (g, gi) {
-        var cats = state.data.categories.filter(function (c) { return c.group === g; });
-        shown += cats.length;
-        html += '<section class="section" id="grp-' + gi + '" data-gi="' + gi + '"><h2>' + esc(g) + '</h2><div class="grid">' + cats.map(tileHTML).join('') + '</div></section>';
-      });
-    }
-    el.innerHTML = html;
-    $('#empty').hidden = shown > 0;
+    var q = state.query.trim(), html = '';
+    $('#catsWrap').hidden = !!q;
+    $('#searchClear').hidden = !$('#search').value;
+    if (q) html = searchHTML(q);
+    else groups().forEach(function (g, gi) {
+      var cats = state.data.categories.filter(function (c) { return c.group === g; });
+      html += '<section class="section" id="grp-' + gi + '" data-gi="' + gi + '"><h2>' + esc(g) + '</h2><div class="grid">' + cats.map(tileHTML).join('') + '</div></section>';
+    });
+    $('#catalog').innerHTML = html;
     renderBanners();
     renderCircles();
+    updateCatsEdges();
   }
+  function setQuery(v) {
+    var had = !!state.query.trim();
+    state.query = v; state.meat = '';
+    if (v.trim() || had) { if (stack.length) closeAll(); window.scrollTo(0, 0); }
+    renderCatalog();
+    syncGuard();
+  }
+  function clearSearch() { clearTimeout(searchTimer); $('#search').value = ''; setQuery(''); }
 
   // точечное обновление кнопки количества, чтобы не перерисовывать всю сетку
   function renderQtyUI(id) {
@@ -397,30 +455,27 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     refreshCartSheet();
   }
 
-  function renderCartBar() {
-    var bar = $('#cartBar'), n = cartCount();
-    bar.hidden = n === 0 || !canOrder();
-    if (!bar.hidden) bar.innerHTML = '<span>Корзина · ' + n + '</span><span>' + approx() + fmt(cartTotal()) + '</span>';
-    renderTabbar();
-  }
-
   // ---------- шторки ----------
   var stack = [];
   function syncBack() {
-    document.body.classList.toggle('cat-open', stack[stack.length - 1] === 'category');
+    document.body.classList.toggle('has-sheet', stack.length > 0);
     if (!WA || !WA.BackButton) return;
     try { if (stack.length) WA.BackButton.show(); else WA.BackButton.hide(); } catch (e) {}
   }
   function openSheet(id, title, bodyHTML, footHTML, opts) {
     closeSheet(id, true);
+    var page = !!(opts && opts.page); // страница: шапка с поиском и нижнее меню остаются на экране
     var ov = document.createElement('div');
     ov.className = 'overlay'; ov.dataset.sheet = id;
     ov.addEventListener('click', function () { closeTop(); });
     var sh = document.createElement('div');
-    sh.className = 'sheet' + (opts && opts.full ? ' sheet--full' : ''); sh.dataset.sheet = id;
-    sh.innerHTML = '<div class="sheet__head"><h2>' + esc(title) + '</h2><button class="sheet__x" data-action="close" aria-label="Закрыть">✕</button></div>' +
+    sh.className = 'sheet' + (page ? ' sheet--page' : '') + (opts && opts.form ? ' sheet--form' : ''); sh.dataset.sheet = id;
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', title);
+    sh.innerHTML = '<div class="sheet__head">' + (page ? '<button class="sheet__x" data-action="close" aria-label="Назад в каталог">' + icon('back') + '</button><h2>' + esc(title) + '</h2>'
+      : '<h2>' + esc(title) + '</h2><button class="sheet__x" data-action="close" aria-label="Закрыть">' + icon('close', 18) + '</button>') + '</div>' +
       '<div class="sheet__body">' + bodyHTML + '</div>' + (footHTML ? '<div class="sheet__foot">' + footHTML + '</div>' : '');
-    $('#sheets').appendChild(ov); $('#sheets').appendChild(sh);
+    if (!page) $('#sheets').appendChild(ov);
+    $('#sheets').appendChild(sh);
     requestAnimationFrame(function () { ov.classList.add('is-in'); sh.classList.add('is-in'); });
     stack.push(id);
     syncBack();
@@ -447,7 +502,7 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
   // «Назад» (свайп на Android, кнопка браузера) закрывает верхнее окошко, а не уходит с сайта.
   // Пока открыто хоть одно окошко, в истории браузера лежит одна служебная запись.
   var guardOn = false, selfBack = false;
-  function layers() { return stack.length + (welcomeSel ? 1 : 0); }
+  function layers() { return stack.length + (state.query.trim() ? 1 : 0); }
   function syncGuard() {
     if (layers() > 0 && !guardOn) {
       try { history.pushState({ layer: 1 }, ''); guardOn = true; } catch (e) {}
@@ -463,7 +518,7 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     if (!guardOn) return;
     guardOn = false; // служебную запись «назад» уже забрал
     if (stack.length) closeTop();
-    else if (welcomeSel) { welcomeSel = null; paintWelcome(); }
+    else if (state.query.trim()) clearSearch();
     syncGuard();
   });
 
@@ -474,11 +529,11 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
   function categoryBody(name) {
     var items = state.data.catalog.filter(function (p) { return p.category === name; });
     if (!items.length) return '<div class="empty">Товары появятся совсем скоро</div>';
-    return '<div class="grid">' + items.map(cardHTML).join('') + '</div>';
+    return listHTML(items);
   }
   function openCategory(name) {
-    openCat = name;
-    openSheet('category', name, categoryBody(name), '', { full: true });
+    state.meat = '';
+    openSheet('category', name, categoryBody(name), '', { page: true });
     openCat = name;
   }
   function repaintOpen() {
@@ -490,24 +545,36 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     var p = product(id);
     if (!p) return;
     var body = '<div class="hero-img">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + '</div>' +
-      '<p class="muted" style="margin-bottom:6px">' + (p.cut ? cutNote(p) : esc(p.weight)) + '</p><p>' + esc(p.description) + '</p>';
-    var foot = '<div class="row"><span class="price" style="font-size:20px">' + (p.pricePending ? 'Цена уточняется' : priceText(p)) + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
+      '<p class="muted" style="margin-bottom:6px">' + metaText(p) + '</p><p>' + esc(p.description) + '</p>' + pieceNote(p);
+    var foot = '<div class="row"><span class="prices prices--big">' + priceHTML(p) + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
     openSheet('product', p.name, body, foot);
   }
 
   // корзина
   function cartSheetBody() {
     var lines = cartLines();
-    if (!lines.length) return '<div class="empty">Корзина пуста</div>';
+    if (!lines.length) return '<div class="empty"><p>В корзине пока пусто</p><button class="btn" data-action="home">Выбрать продукты</button></div>';
     return lines.map(function (l) {
-      return '<div class="line row"><div><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? fmt(l.p.price) + ' / кг' : l.piece ? fmt(l.p.price) + ' / кг · 1 ' + pieceUnit(l.p) + ' ≈ ' + pieceGrams(l.p) : fmt(l.p.price) + ' · ' + esc(l.p.weight)) + '</div></div>' +
-        '<div style="text-align:right">' + (l.grams ? weightStepper(l.p.id, l.grams) : '<div class="stepper"><button data-action="dec" data-id="' + esc(l.key) + '">−</button><span>' + l.qty + '</span><button data-action="inc" data-id="' + esc(l.key) + '">+</button></div>') +
+      return '<div class="line row"><div><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? priceText(l.p) : l.piece ? priceText(l.p) + ' · 1 ' + pieceUnit(l.p) + ' ≈ ' + pieceGrams(l.p) : fmt(l.p.price) + ' · ' + esc(l.p.weight)) + '</div></div>' +
+        '<div style="text-align:right">' + (l.grams ? weightStepper(l.p.id, l.grams) : '<div class="stepper"><button data-action="dec" data-id="' + esc(l.key) + '" aria-label="Меньше">−</button><span>' + l.qty + '</span><button data-action="inc" data-id="' + esc(l.key) + '" aria-label="Больше">+</button></div>') +
         '<div class="price" style="margin-top:4px">' + (l.grams || l.piece ? '≈ ' : '') + fmt(l.sum) + '</div></div></div>';
-    }).join('');
+    }).join('') + cartNotice();
+  }
+  // условия заказа: раньше всплывали на входе, теперь ждут в корзине
+  function minOrder() {
+    var m = state.data.zones.map(function (z) { return Number(z.minOrder) || 0; });
+    return m.length ? Math.min.apply(null, m) : 0;
+  }
+  function cartNotice() {
+    var n = CFG.notice, min = minOrder();
+    if (!n) return '';
+    var items = (min ? ['Минимальный заказ от ' + fmt(min) + '. Стоимость доставки зависит от района, покажем её при оформлении.'] : []).concat(n.items);
+    return '<div class="note"><b>' + esc(n.title) + '</b><ul>' + items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
   }
   function cartSheetFoot() {
     if (!cartLines().length) return '';
-    return (approx() ? '<p class="muted" style="margin:0 0 8px;font-size:13px">Сумма примерная: точную стоимость уточним при взвешивании.</p>' : '') + '<div class="row big"><span>Итого за товары</span><b class="price">' + approx() + fmt(cartTotal()) + '</b></div>' +
+    var left = minOrder() - cartTotal();
+    return (left > 0 ? '<p class="cart-min">До минимального заказа ещё ' + fmt(left) + '</p>' : '') + (approx() ? '<p class="muted" style="margin:0 0 8px;font-size:13px">Сумма примерная: точную стоимость уточним при взвешивании.</p>' : '') + '<div class="row big"><span>Итого за товары</span><b class="price">' + approx() + fmt(cartTotal()) + '</b></div>' +
       '<button class="btn" data-action="checkout">Оформить заказ</button>' +
       '<button class="btn btn--ghost" data-action="clear-cart">Очистить корзину</button>';
   }
@@ -515,167 +582,24 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
   function refreshCartSheet() {
     var sh = sheetEl('cart');
     if (!sh) return;
-    if (!cartLines().length) { closeSheet('cart'); return; }
     sh.querySelector('.sheet__body').innerHTML = cartSheetBody();
     var foot = sh.querySelector('.sheet__foot');
-    if (foot) foot.innerHTML = cartSheetFoot();
-  }
-
-  // ---------- выбор способа получения ----------
-  var MODE_IDS = ['delivery', 'pickup', 'catalog'];
-  var modeSel = 'delivery';
-  function paintModes() {
-    var el = $('#mode-opts'); if (!el) return;
-    el.innerHTML = MODE_IDS.map(function (id) {
-      var m = CFG.modes[id], on = modeSel === id;
-      return '<button class="opt' + (on ? ' is-on' : '') + '" data-action="mode-pick" data-v="' + id + '">' +
-        '<span class="opt__ic">' + icon(id) + '</span>' +
-        '<span class="opt__t"><b>' + esc(m.title) + '</b>' + (on ? '<small>' + esc(m.text) + '</small>' : '') + '</span>' +
-        '<span class="radio"></span></button>';
-    }).join('');
-  }
-  function openMode() {
-    modeSel = state.mode || 'delivery';
-    openSheet('mode', 'Как получить заказ?', '<div id="mode-opts"></div>', '<button class="btn" data-action="mode-save">Продолжить</button>');
-    paintModes();
-  }
-  function afterModeChange() {
-    renderPlaceBar(); renderCartBar(); renderCatalog(); repaintOpen();
-  }
-  function saveMode() {
-    state.mode = modeSel; store('mode', modeSel);
-    closeSheet('mode');
-    afterModeChange();
-    if (canOrder()) openNotice();
-  }
-
-  // ---------- входная страница (знакомство + выбор) ----------
-  var welcomeSel = null;
-  function xx(text) {
-    // неизвестные места (XXXXX) подсвечиваем, чтобы их было видно и заполнили
-    return esc(text).replace(/XXXXX/g, '<mark class="xx">XXXXX</mark>');
-  }
-  function welcomeHTML() {
-    var brand = CFG.logo
-      ? '<img class="welcome__logo" src="' + esc(CFG.logo) + '" alt="' + esc(CFG.shopName) + '">'
-      : '<h1 class="welcome__name">' + esc(CFG.shopName) + '</h1>';
-    var rows = MODE_IDS.map(function (id) {
-      return '<button class="opt opt--row" data-action="welcome-pick" data-v="' + id + '">' +
-        '<span class="opt__ic">' + icon(id) + '</span>' +
-        '<span class="opt__t"><b>' + esc(CFG.modes[id].title) + '</b></span>' +
-        '<span class="radio"></span></button>';
-    }).join('');
-    return '<div class="welcome__col">' +
-      '<div class="welcome__hero">' + brand + '<p class="welcome__tag">' + esc(CFG.tagline || '') + '</p></div>' +
-      '<div class="welcome__panel">' +
-        (CFG.welcome ? '<p class="welcome__hi">' + esc(CFG.welcome) + '</p>' : '') +
-        rows +
-        (CFG.welcomeInfo ? '<p class="welcome__info">' + esc(CFG.welcomeInfo) + '</p>' : '') +
-      '</div></div>' +
-      '<div class="welcome__sheet" id="welcomeSheet"></div>';
-  }
-  function paintWelcome() {
-    var w = $('#welcome'), sh = $('#welcomeSheet');
-    w.querySelectorAll('.opt--row').forEach(function (b) { b.classList.toggle('is-on', b.dataset.v === welcomeSel); });
-    if (!welcomeSel) { sh.classList.remove('is-in'); return; }
-    var m = CFG.modes[welcomeSel];
-    sh.innerHTML = '<h2>' + esc(m.title) + '</h2><p>' + xx(m.welcomeText || m.text || '') + '</p>' +
-      '<button class="btn" data-action="welcome-confirm">' + esc(CFG.welcomeButton || 'Продолжить') + '</button>';
-    sh.classList.add('is-in');
-  }
-  function showWelcome() {
-    var w = $('#welcome');
-    // если разметку или стили затёрли при правке index.html — создаём сами
-    if (!w) {
-      w = document.createElement('div'); w.id = 'welcome'; w.className = 'welcome'; w.hidden = true;
-      document.body.insertBefore(w, document.body.firstChild);
-    }
-    if (!document.querySelector('link[href^="welcome.css"]')) {
-      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'welcome.css?v=2'; document.head.appendChild(l);
-    }
-    welcomeSel = null;
-    w.innerHTML = welcomeHTML();
-    w.classList.remove('is-out');
-    w.hidden = false;
-    document.body.classList.add('welcome-on');
-  }
-  function hideWelcome() {
-    var w = $('#welcome');
-    w.classList.add('is-out');
-    document.body.classList.remove('welcome-on');
-    setTimeout(function () { w.hidden = true; }, 260);
-    window.scrollTo(0, 0);
-  }
-  function pickWelcome(v) {
-    state.mode = v; store('mode', v);
-    welcomeSel = null;
-    hideWelcome();
-    syncGuard();
-    afterModeChange();
-    if (canOrder()) openNotice();
-  }
-
-  // подсказка перед заказом
-  function openNotice() {
-    if (noticeShown || !CFG.notice) return;
-    noticeShown = true;
-    var n = CFG.notice;
-    var body = '<ol class="notice">' + n.items.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
-    openSheet('notice', n.title, body, '<button class="btn" data-action="close">' + esc(n.button || 'Понятно') + '</button>');
-  }
-
-  // адрес доставки / точка самовывоза
-  var pickSel = '';
-  function paintPoints() {
-    var el = $('#place-points'); if (!el) return;
-    el.innerHTML = state.data.pickup.map(function (p) {
-      var on = pickSel === p.id;
-      return '<button class="opt' + (on ? ' is-on' : '') + '" data-action="point-pick" data-v="' + esc(p.id) + '"><span class="opt__ic">' + icon('pin') + '</span>' +
-        '<span class="opt__t"><b>' + esc(p.name) + '</b><small>' + esc(p.address) + (p.hours ? ' · ' + esc(p.hours) : '') + '</small></span><span class="radio"></span></button>';
-    }).join('');
-  }
-  function openPlace() {
-    var m = mode();
-    if (m === 'delivery') {
-      var zones = state.data.zones;
-      var body = '<div class="field"><label for="pl-zone">Зона доставки</label><select id="pl-zone">' + zones.map(function (z) {
-        var price = Number(z.price) ? fmt(z.price) : 'бесплатно';
-        return '<option value="' + esc(z.id) + '"' + (z.id === state.place.zoneId ? ' selected' : '') + '>' + esc(z.name) + ' · ' + price + '</option>';
-      }).join('') + '</select></div>' +
-        '<div class="field"><label for="pl-address">Адрес</label><input id="pl-address" maxlength="200" autocomplete="street-address" placeholder="Улица, дом, квартира" value="' + esc(state.place.address || '') + '"></div>';
-      openSheet('place', 'Адрес доставки', body, '<button class="btn" data-action="place-save">Сохранить</button>');
-    } else {
-      pickSel = state.place.pickupId || (state.data.pickup[0] && state.data.pickup[0].id) || '';
-      openSheet('place', 'Где забрать заказ', '<div id="place-points"></div>', '<button class="btn" data-action="place-save">Сохранить</button>');
-      paintPoints();
-    }
-  }
-  function savePlace() {
-    var pl = state.place;
-    if (mode() === 'delivery') {
-      var addr = ($('#pl-address').value || '').trim();
-      if (addr.length < 5) { toast('Укажите адрес полностью'); return; }
-      pl.address = addr; pl.zoneId = $('#pl-zone').value;
-    } else {
-      pl.pickupId = pickSel;
-    }
-    store('place', pl);
-    closeSheet('place');
-    renderPlaceBar();
-    haptic('success');
+    if (foot) { foot.innerHTML = cartSheetFoot(); foot.hidden = !foot.innerHTML; }
   }
 
   // меню
   function openMenu() {
     var orders = store('orders') || [];
-    var html = '<button class="menu-item" data-action="open-mode">' + icon('pickup') + '<span>Способ получения<small>' + esc(CFG.modes[mode()].title) + '</small></span>' + icon('chevron', 18) + '</button>';
-    if (orders.length) html += '<button class="menu-item" data-action="open-orders">' + icon('orders') + '<span>Мои заказы<small>' + orders.length + '</small></span>' + icon('chevron', 18) + '</button>';
+    var html = '<button class="menu-item" data-action="open-orders">' + icon('orders') + '<span>Мои заказы<small>' + (orders.length || 'Пока нет') + '</small></span>' + icon('chevron', 18) + '</button>';
     if (CFG.contactsText || CFG.supportPhone) html += '<div class="note" style="margin-top:12px">' + esc(CFG.contactsText || '') + (CFG.supportPhone ? '<br>' + esc(CFG.supportPhone) : '') + '</div>';
     openSheet('menu', 'Меню', html, '');
   }
 
   // ---------- события ----------
+  var chipLock = 0; // пока страница едет к выбранному разделу, подсветку табов прокруткой не меняем
   function scrollToGroup(i) {
+    clearTimeout(chipLock);
+    chipLock = setTimeout(function () { chipLock = 0; }, 400);
     var sec = document.getElementById('grp-' + i);
     if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -695,30 +619,23 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
       case 'open-cart': openCart(); break;
       case 'clear-cart': clearCart(); closeSheet('cart'); break;
       case 'close': closeTop(); break;
-      case 'chip': state.group = Number(el.dataset.gi); renderChips(); scrollToGroup(state.group); break;
+      case 'chip': setGroup(Number(el.dataset.gi)); scrollToGroup(state.group); break;
+      case 'go-group': clearSearch(); setGroup(Number(el.dataset.gi)); scrollToGroup(state.group); break;
+      case 'cats-next': case 'cats-prev':
+        var cb = $('#cats'); cb.scrollBy({ left: (a === 'cats-next' ? 1 : -1) * cb.clientWidth * 0.7, behavior: 'smooth' });
+        break;
+      case 'meat':
+        state.meat = el.dataset.v; haptic('select');
+        if (openCat) repaintOpen(); else renderCatalog();
+        break;
       case 'banner':
         if (el.dataset.cat) openCategory(el.dataset.cat); else scrollToGroup(0);
         break;
       case 'home':
-        closeAll(); state.query = ''; $('#search').value = ''; $('#searchRow').hidden = true; renderCatalog(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        closeAll(); if ($('#search').value) clearSearch(); window.scrollTo({ top: 0, behavior: 'smooth' });
         break;
-      case 'toggle-search':
-        var row = $('#searchRow'); row.hidden = !row.hidden;
-        if (!row.hidden) $('#search').focus(); else { state.query = ''; $('#search').value = ''; renderCatalog(); }
-        break;
-      case 'tab-search':
-        closeAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
-        $('#searchRow').hidden = false; $('#search').focus();
-        break;
+      case 'clear-search': clearSearch(); $('#search').focus(); break;
       case 'open-menu': openMenu(); break;
-      case 'open-mode': closeSheet('menu', true); openMode(); break;
-      case 'mode-pick': modeSel = el.dataset.v; paintModes(); haptic('select'); break;
-      case 'mode-save': saveMode(); break;
-      case 'welcome-pick': welcomeSel = el.dataset.v; paintWelcome(); syncGuard(); haptic('select'); break;
-      case 'welcome-confirm': if (welcomeSel) pickWelcome(welcomeSel); break;
-      case 'open-place': openPlace(); break;
-      case 'point-pick': pickSel = el.dataset.v; paintPoints(); haptic('select'); break;
-      case 'place-save': savePlace(); break;
       case 'checkout':
         if (window.App && window.App.onCheckout) window.App.onCheckout();
         break;
@@ -731,23 +648,39 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
   var searchTimer;
   $('#search').addEventListener('input', function (e) {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(function () { state.query = e.target.value; renderCatalog(); }, 150);
+    searchTimer = setTimeout(function () { setQuery(e.target.value); }, 180);
   });
+  // «Найти» на клавиатуре: показать результат и убрать клавиатуру
+  $('#searchForm').addEventListener('submit', function (e) {
+    e.preventDefault(); clearTimeout(searchTimer);
+    if ($('#search').value !== state.query) setQuery($('#search').value);
+    $('#search').blur();
+  });
+
+  // высоту шапки и нижнего меню отдаём стилям: по ним встают табы и страница категории
+  function measure() {
+    var st = document.documentElement.style;
+    st.setProperty('--top-h', $('#top').offsetHeight + 'px');
+    st.setProperty('--tab-h', $('#tabbar').offsetHeight + 'px');
+    updateCatsEdges();
+  }
+  $('#cats').addEventListener('scroll', updateCatsEdges, { passive: true });
+  window.addEventListener('resize', measure);
 
   // подсветка активного раздела при прокрутке
   var ticking = false;
   window.addEventListener('scroll', function () {
-    if (ticking || state.query) return;
+    if (chipLock) { // ждём, пока плавная прокрутка закончится
+      clearTimeout(chipLock); chipLock = setTimeout(function () { chipLock = 0; }, 120);
+      return;
+    }
+    if (ticking || state.query.trim()) return;
     ticking = true;
     requestAnimationFrame(function () {
       ticking = false;
-      var current = null;
-      document.querySelectorAll('.section').forEach(function (s) { if (s.getBoundingClientRect().top < 120) current = Number(s.dataset.gi); });
-      if (current != null && current !== state.group) {
-        state.group = current; renderChips();
-        var act = document.querySelector('.chip.is-active');
-        if (act && act.scrollIntoView) act.scrollIntoView({ inline: 'center', block: 'nearest' });
-      }
+      var current = null, line = $('#top').offsetHeight + $('#catsWrap').offsetHeight + 24;
+      document.querySelectorAll('.section').forEach(function (s) { if (s.getBoundingClientRect().top < line) current = Number(s.dataset.gi); });
+      if (current != null && current !== state.group) setGroup(current);
     });
   }, { passive: true });
 
@@ -756,17 +689,14 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
     cfg: CFG, wa: WA, state: state,
     progress: Progress, esc: esc, fmt: fmt, $: $, store: store, toast: toast, haptic: haptic, icon: icon,
     approx: approx, validKey: validKey, setWeight: setWeight, gramsInCart: gramsInCart, weightLabel: weightLabel,
-    cartLines: cartLines, cartTotal: cartTotal, cartCount: cartCount, clearCart: clearCart, setQty: setQty, openCart: openCart,
+    cartLines: cartLines, cartTotal: cartTotal, clearCart: clearCart, setQty: setQty, openCart: openCart,
     openSheet: openSheet, closeSheet: closeSheet, sheetEl: sheetEl,
-    renderCartBar: renderCartBar,
-    getMode: mode, getPlace: function () { return state.place; },
     onCheckout: null, onAction: null, onReady: null,
   };
 
   // ---------- старт ----------
   function start() {
-    renderHeader(); renderTabbar();
-    if (!state.mode) showWelcome(); // выбор уже сделан — при обновлении страницы не возвращаем на знакомство
+    renderHeader(); renderTabbar(); measure();
     try { if (WA && WA.ready) WA.ready(); } catch (e) {}
     load().then(function (d) {
       state.data = d;
@@ -775,12 +705,12 @@ function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:
       Object.keys(state.cart).forEach(function (key) { if (!validKey(key)) delete state.cart[key]; });
       Object.keys(state.cart).forEach(function (key) { if (keyGrams(key) && state.cart[key]) setWeight(keyId(key), keyGrams(key)); });
       saveCart();
-      renderChips(); renderPlaceBar(); renderCatalog(); renderCartBar();
+      renderChips(); renderCatalog(); renderTabbar(); measure();
       var cat = $('#catalog'); cat.removeAttribute('aria-busy'); cat.classList.add('is-fresh'); setTimeout(function () { cat.classList.remove('is-fresh'); }, 400);
       if (window.App.onReady) window.App.onReady();
     }).catch(function () {
       var ld = $('#loading'), cat = $('#catalog');
-      cat.innerHTML = ''; cat.removeAttribute('aria-busy'); $('#cats').innerHTML = ''; $('#banners').innerHTML = '';
+      cat.innerHTML = ''; cat.removeAttribute('aria-busy'); $('#catsWrap').hidden = true; $('#banners').innerHTML = '';
       ld.className = 'empty load-err'; ld.hidden = false;
       ld.innerHTML = '<span>Не удалось загрузить каталог. Проверьте интернет.</span><button class="btn btn--ghost" type="button">Повторить</button>';
       ld.querySelector('button').addEventListener('click', function () { location.reload(); });

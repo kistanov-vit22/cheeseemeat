@@ -1,4 +1,4 @@
-/* Ощущение скорости: скелетоны, полоска загрузки, плавное проявление фото, загрузка в кнопке.
+/* Ощущение скорости: скелетоны, полоска загрузки, загрузка в кнопке.
    Анимации 150–300 мс; при «уменьшить движение» всё отключается внизу файла. */
 
 /* фон приложения совпадает с фоном страницы всегда, в светлой и тёмной теме системы */
@@ -10,7 +10,6 @@ html, body { background: #ffffff; }
   background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.65) 50%, rgba(255,255,255,0) 100%);
   animation: sk-shine 1.4s ease-in-out infinite; }
 @keyframes sk-shine { to { transform: translateX(100%); } }
-.sk-place { height: 54px; border-radius: 20px; width: 100%; }
 .sk-banner { flex: 0 0 90%; aspect-ratio: 1678 / 937; border-radius: 20px; }
 .sk-chips { display: flex; gap: 8px; padding: 12px 16px; overflow: hidden; }
 .sk-chip { flex: none; width: 92px; height: 40px; border-radius: 20px; }
@@ -33,13 +32,9 @@ html, body { background: #ffffff; }
 #topbar { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 80; pointer-events: none;
   background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); opacity: 0; transition: opacity .25s ease; }
 
-/* ---- фото: размытие -> чёткость, место зарезервировано aspect-ratio ---- */
-.card__img, .hero-img, .circle__img { position: relative; }
-.card__img:has(img[data-ph]:not(.is-loaded)), .hero-img:has(img[data-ph]:not(.is-loaded)), .circle__img:has(img[data-ph]:not(.is-loaded)) {
-  background: linear-gradient(100deg, #efece7 30%, #f8f6f3 50%, #efece7 70%); background-size: 200% 100%; animation: sk-bg 1.4s linear infinite; }
-@keyframes sk-bg { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-img[data-ph] { opacity: 0; filter: blur(14px); transform: scale(1.06); transition: opacity .3s ease, filter .3s ease, transform .3s ease; }
-img[data-ph].is-loaded { opacity: 1; filter: none; transform: none; }
+/* ---- фото: место зарезервировано, под картинкой спокойный фон. Размытие и бесконечные анимации убраны:
+   сотня таких плиток за окном оформления подвешивала ввод на телефонах ---- */
+.card__img, .hero-img { position: relative; }
 
 /* ---- загрузка в кнопке ---- */
 .btn { position: relative; }
@@ -59,7 +54,6 @@ img[data-ph].is-loaded { opacity: 1; filter: none; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  img[data-ph] { opacity: 1; filter: none; transform: none; }
   .sk::after { display: none; }
   .btn.is-loading .spin { animation: spin 1.6s linear infinite !important; } /* спиннер остаётся, иначе не видно, что идёт отправка */
 }
