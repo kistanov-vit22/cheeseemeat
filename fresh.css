@@ -211,3 +211,49 @@ button { touch-action: manipulation; }
 .ctile--fade.ctile--full .ctile__img::after { inset: 0 auto 0 -1px; width: 46%; height: auto; background: linear-gradient(90deg, var(--tint) 8%, transparent); }
 .ctile--fade.ctile--full .ctile__t { width: 40%; top: 0; bottom: 0; display: flex; align-items: center; font-size: 16px; }
 @media (min-width: 900px) { .ctile--fade, .ctile--fade.ctile--half { height: auto; aspect-ratio: 1 / 1; } .ctile--frame.ctile--full, .ctile--fade.ctile--full { grid-column: span 2; height: 170px; } }
+
+/* раздел каталога: заголовок со ссылкой на весь раздел, полка с ценами под своими плитками */
+.section { padding-top: 14px; }
+.section__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.section__head h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+.catalog > .shelf { margin: 0 -16px; padding-top: 14px; }
+.catalog > .shelf h2 { font-size: 18px; font-weight: 700; }
+.cat-title { padding-top: 20px; }
+.ctile__t small { margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.ctile--frame .ctile__t { justify-content: space-between; }
+.ctile--third .ctile__t small { display: none; }
+/* широкая плитка: число под названием, слова не переносим по слогам */
+.ctile--frame.ctile--full .ctile__t { width: 46%; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; hyphens: manual; }
+.ctile--full .ctile__t small { margin-left: 0; font-size: 13px; }
+.part { margin: 26px 0 12px; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
+.subcats + .part { margin-top: 10px; }
+.side { display: none; }
+@media (min-width: 1000px) {
+  :root { --w: 1220px; --side: 244px; --gap: max(0px, calc((100vw - var(--w)) / 2)); }
+  .side { position: fixed; z-index: 4; left: calc(var(--gap) + 10px); top: var(--top-h); bottom: var(--tab-h); width: calc(var(--side) - 10px); padding: 10px 6px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
+  .side button { flex: none; text-align: left; border-radius: 14px; }
+  .side button:hover { background: var(--bg); }
+  .side__g { min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 8px; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+  .side__g i { width: 30px; height: 30px; flex: none; border-radius: 10px; }
+  .side__g.is-on { font-weight: 800; }
+  .side__c { min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px 4px 50px; font-size: 14px; line-height: 1.2; }
+  .side__c small { color: var(--muted); font-size: 12px; }
+  .side .side__c.is-on { background: var(--accent); color: #fff; font-weight: 600; }
+  .side__c.is-on small { color: #fff; }
+  #app { padding-left: var(--side); }
+  .sheet--page { left: calc(var(--gap) + var(--side)); right: var(--gap); }
+  .cats-wrap, .subcats { display: none; }
+  /* плитки разной ширины, ряды без пустых мест */
+  .tiles { grid-template-columns: repeat(12, 1fr); gap: 10px; }
+  .ctile--frame.ctile--half { grid-column: span 3; }
+  .ctile--frame.ctile--third { grid-column: span 4; }
+  .tiles--row .ctile--frame.ctile--third { grid-column: span 2; }
+  .ctile--frame.ctile--full { grid-column: span 6; height: auto; }
+  .ctile--frame .ctile__img, .ctile--frame.ctile--half .ctile__img { aspect-ratio: auto; height: 164px; }
+  .ctile--frame.ctile--full .ctile__img { height: auto; }
+  .ctile--frame.ctile--pack .ctile__img { background: #fff; }
+  .ctile--frame.ctile--pack .ctile__img img { object-fit: contain; padding: 6px; }
+  .ctile--third .ctile__t small { display: inline; }
+  .tiles--row .ctile--third .ctile__t small { display: none; }
+  .section { scroll-margin-top: calc(var(--top-h) + 10px); }
+}

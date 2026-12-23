@@ -160,6 +160,38 @@
   }
   function clearCart() { state.cart = {}; saveCart(); renderTabbar(); repaintOpen(); }
 
+  // ---------- устройство каталога ----------
+  // Разделы и подкатегории покупателя берём из CFG.sections, данные товаров не меняем.
+  function sectionCats(cats) {
+    var list = CFG.sections || [], taken = {}, out = [];
+    if (!list.length) return cats;
+    list.forEach(function (s) { s.cats.forEach(function (c) {
+      (c.from || []).forEach(function (f) { taken[f] = true; });
+      var src = cats.filter(function (x) { return x.name === (c.from || [])[0]; })[0] || {};
+      out.push({ group: s.title, name: c.name, emoji: src.emoji, image: src.image || c.photo || '' });
+    }); });
+    return out.concat(cats.filter(function (c) { return !taken[c.name]; }));
+  }
+  // Один товар — одна полка: переезд из items важнее, дальше первая категория товара.
+  function placeInSections(rows) {
+    var list = CFG.sections || [], byCat = {}, byId = {}, seen = {};
+    if (!list.length) return rows;
+    list.forEach(function (s) { s.cats.forEach(function (c) {
+      (c.from || []).forEach(function (f) { byCat[f] = c.name; });
+      (c.items || []).forEach(function (id) { byId[id] = c.name; });
+    }); });
+    return rows.filter(function (r) {
+      if (!r || seen[r.id]) return false;
+      return (seen[r.id] = true);
+    }).map(function (r) {
+      var x = {}, to = byId[r.id] || byCat[r.category];
+      for (var k in r) x[k] = r[k];
+      if (to) { x.was = r.category; x.category = to; }
+      return x;
+    });
+  }
+  function sectionOf(title) { return (CFG.sections || []).filter(function (s) { return s.title === title; })[0]; }
+
   // ---------- загрузка данных ----------
   function normalize(d) {
     d = d || {};
@@ -170,9 +202,10 @@
       if (r && Array.isArray(r.categories) && r.categories.length) r.categories.forEach(function (c) { var x = {}; for (var k in r) x[k] = r[k]; x.category = c; rows.push(x); });
       else rows.push(r);
     });
+    rows = placeInSections(rows);
     var catalog = rows.map(function (r) {
       return {
-        id: String(r.id), category: String(r.category || 'Другое'), name: String(r.name || ''), alt: alt[r.id] || '', // alt — название повтора, по нему тоже ищем
+        id: String(r.id), category: String(r.category || 'Другое'), name: String(r.name || ''), alt: [alt[r.id], r.was].filter(Boolean).join(' '), // alt — название повтора и прежняя категория, по ним тоже ищем
         description: String(r.description || ''), pricePending: r.price === null, price: Number(r.price) || 0, weight: /^[xх]+$/i.test(String(r.weight || '').trim()) ? '' : String(r.weight || ''), // «XXXXX»: вес ещё не известен
         emoji: String(r.emoji || '🍽️'), image: String(r.image || ''),
         badge: String(r.badge || ''), oldPrice: Number(r.oldPrice) || 0,
@@ -183,7 +216,7 @@
         available: r.price !== null && !(r.available === false || String(r.available).toLowerCase() === 'false' || String(r.available) === '0' || String(r.available).toLowerCase() === 'нет'),
       };
     }).filter(function (p) { return p.id && p.name; });
-    var cats = (d.categories || []).map(function (c) {
+    var cats = sectionCats(d.categories || []).map(function (c) {
       return { group: String(c.group || 'Каталог'), name: String(c.name || ''), emoji: String(c.emoji || '🍽️'), image: String(c.image || '') };
     }).filter(function (c) { return c.name; });
     // категории, которых нет в списке, но которые есть у товаров, добавляем сами
@@ -273,6 +306,8 @@
     for (var i = 0; i < cs.length; i++) if (cs[i].category === name) n++;
     return n;
   }
+  function secCats(g) { return state.data.categories.filter(function (c) { return c.group === g && catCount(c.name); }); }
+  function secCount(g) { return secCats(g).reduce(function (n, c) { return n + catCount(c.name); }, 0); }
   // у товара без своего фото показываем фото его категории, у категории без фото — заглушку
   function mediaHTML(image, emoji, fallback) {
     var src = image || fallback || '';
@@ -300,25 +335,26 @@
     for (var i = 0; i < cs.length; i++) if (cs[i].category === c.name && cs[i].image) return cs[i].image;
     return c.image;
   }
-  // крупное фото плитки: своё из config.js (id товара или путь к файлу), иначе фото категории
+  // крупное фото плитки: photo из config.js (id товара или путь к файлу), иначе фото категории
+  function tileCfg(c) { var s = sectionOf(c.group); return (s && s.cats.filter(function (x) { return x.name === c.name; })[0] || {}).photo; }
+  function tileOwn(c) { return product(tileCfg(c)); } // на плитке стоит снимок товара, а не категории
   function tilePhoto(c) {
-    var own = (CFG.tilePhotos || {})[c.name], p = own && product(own);
-    return p ? p.image || c.image : own || c.image;
+    var p = tileOwn(c);
+    return p ? p.image || c.image : tileCfg(c) || c.image;
   }
-  function tint(group) { return (CFG.groupTint || {})[group] || '#f3efe8'; }
-  // Ряды всегда заполнены: по три в ряд, а остаток добираем крупными плитками.
+  function tint(group) { return (sectionOf(group) || {}).tint || '#f3efe8'; }
+  // Ряды всегда заполнены: по три в ряд, а остаток добираем крупными плитками. Шесть плиток: широкая, две крупные и три поменьше.
   function tilesHTML(cats) {
-    var n = cats.length, long = cats.some(function (c) { return c.name.length > 24; });
-    var big = long ? n - n % 2 : n % 3 === 0 ? 0 : n % 3 === 2 ? 2 : Math.min(n, 4);
-    return '<div class="tiles">' + cats.map(function (c, i) {
-      var size = n === 1 || (long && i >= big) ? 'full' : i < big ? 'half' : 'third';
+    var n = cats.length, lead = n === 6 ? 1 : 0, big = n === 6 ? 3 : n % 3 === 0 ? 0 : n % 3 === 2 ? 2 : Math.min(n, 4);
+    return '<div class="tiles' + (n === 5 ? ' tiles--row' : '') + '">' + cats.map(function (c, i) {
+      var size = n === 1 || i < lead ? 'full' : i < big ? 'half' : 'third';
       return tileHTML(c, size);
     }).join('') + '</div>';
   }
   function tileHTML(c, size) {
     var soon = !catCount(c.name), look = c.image && CFG.tileLook, photo = look || c.image && (CFG.tilePhotoGroups || []).indexOf(c.group) >= 0;
-    return '<button class="ctile ctile--' + size + (look ? ' ctile--' + look : photo ? ' ctile--photo' : '') + (soon ? ' tile--soon' : '') + '" style="--tint:' + tint(c.group) + '" data-action="open-cat" data-cat="' + esc(c.name) + '">' +
-      '<span class="ctile__t">' + esc(c.name) + '</span><span class="ctile__img">' + mediaHTML(photo ? tilePhoto(c) : tileImage(c), c.emoji) + '</span>' + (soon ? '<span class="soon">Скоро</span>' : '') + '</button>';
+    return '<button class="ctile ctile--' + size + (look ? ' ctile--' + look + (tileOwn(c) ? ' ctile--pack' : '') : photo ? ' ctile--photo' : '') + (soon ? ' tile--soon' : '') + '" style="--tint:' + tint(c.group) + '" data-action="open-cat" data-cat="' + esc(c.name) + '">' +
+      '<span class="ctile__t">' + esc(c.name) + (soon ? '' : '<small>' + catCount(c.name) + '</small>') + '</span><span class="ctile__img">' + mediaHTML(photo ? tilePhoto(c) : tileImage(c), c.emoji) + '</span>' + (soon ? '<span class="soon">Скоро</span>' : '') + '</button>';
   }
 
   // ---------- подборки: кружки, полки и афиши на главной. Состав задаётся в config.js ----------
@@ -346,10 +382,7 @@
     var el = $('#shelves');
     el.hidden = !!state.query.trim();
     if (el.hidden) { el.innerHTML = ''; return; }
-    el.innerHTML = shelfHTML('Вы уже заказывали', boughtItems()) + (CFG.shelves || []).map(function (id) {
-      var c = collection(id);
-      return c ? shelfHTML(c.title, collectionItems(c), id) : '';
-    }).join('');
+    el.innerHTML = shelfHTML('Вы уже заказывали', boughtItems()) ;
   }
 
   // ---------- доставка: район и ближайший вечер ----------
@@ -398,22 +431,26 @@
     return U.detectMeat(p.name + ' ' + p.description);
   }
   // Список товаров с фильтром. Фильтр появляется, когда в списке есть хотя бы два вида мяса.
-  function listHTML(items) {
+  // cats — подкатегории: тогда товары идут под их заголовками
+  function listHTML(items, cats) {
     var count = {}, unknown = 0;
     items.forEach(function (p) { var m = meatOf(p); if (!m.length) unknown++; m.forEach(function (id) { count[id] = (count[id] || 0) + 1; }); });
     var kinds = U.MEAT.filter(function (m) { return count[m.id]; }), bar = '', note = '';
     if (!count[state.meat]) state.meat = '';
     if (kinds.length > 1) {
-      bar = '<div class="filters" role="group" aria-label="Вид мяса">' + [{ id: '', title: 'Все', emoji: '' }].concat(kinds).map(function (m) {
+      bar = '<div class="filters" role="group" aria-label="Вид мяса">' + [{ id: '', title: 'Любое мясо', emoji: '' }].concat(kinds).map(function (m) {
         var on = state.meat === m.id;
         return '<button class="filter' + (on ? ' is-on' : '') + '" data-action="meat" data-v="' + m.id + '" aria-pressed="' + on + '">' + (m.emoji ? '<span aria-hidden="true">' + m.emoji + '</span>' : '') + m.title + (m.id ? '<i>' + count[m.id] + '</i>' : '') + '</button>';
       }).join('') + '</div>';
     }
     if (state.meat) {
       items = items.filter(function (p) { return meatOf(p).indexOf(state.meat) >= 0; });
-      if (unknown) note = '<p class="filters__note">Ещё ' + unknown + ' ' + plural(unknown, 'товар', 'товара', 'товаров') + ' без указания мяса. Они видны во вкладке «Все».</p>';
+      if (unknown) note = '<p class="filters__note">Ещё ' + unknown + ' ' + plural(unknown, 'товар', 'товара', 'товаров') + ' без указания мяса. Они видны, если выбрать «Любое мясо».</p>';
     }
-    return bar + '<div class="grid">' + items.map(cardHTML).join('') + '</div>' + note;
+    return bar + (cats || [null]).map(function (c) {
+      var part = c ? items.filter(function (p) { return p.category === c.name; }) : items;
+      return part.length || !c ? (c ? '<h3 class="part">' + esc(c.name) + '</h3>' : '') + '<div class="grid">' + part.map(cardHTML).join('') + '</div>' : '';
+    }).join('') + note;
   }
   function plural(n, one, few, many) {
     var a = n % 10, b = n % 100;
@@ -475,8 +512,18 @@
     setGroup(0);
     updateCatsEdges();
   }
+  // Компьютер: разделы всегда слева, у открытого видны подкатегории. На телефоне колонка скрыта, там табы.
+  function renderSide() {
+    var open = openCat && openCat.indexOf('col:') !== 0 ? openCat : '', cur = open ? (open.indexOf('sec:') === 0 ? open.slice(4) : groupOf(open)) : openCat ? '' : groups()[state.group];
+    $('#side').innerHTML = groups().map(function (g) {
+      var on = g === cur;
+      return '<button class="side__g' + (on ? ' is-on' : '') + '" data-action="switch-cat" data-cat="sec:' + esc(g) + '"' + (open === 'sec:' + g ? ' aria-current="true"' : '') + '><i style="background:' + tint(g) + '"></i>' + esc(g) + '</button>' +
+        (on ? secCats(g).map(function (c) { return '<button class="side__c' + (c.name === open ? ' is-on' : '') + '" data-action="switch-cat" data-cat="' + esc(c.name) + '"' + (c.name === open ? ' aria-current="true"' : '') + '>' + esc(c.name) + '<small>' + catCount(c.name) + '</small></button>'; }).join('') : '');
+    }).join('');
+  }
   function setGroup(i) {
     state.group = i;
+    renderSide();
     var box = $('#cats'), act = null;
     box.querySelectorAll('.chip').forEach(function (c) {
       var on = Number(c.dataset.gi) === i;
@@ -531,7 +578,9 @@
     if (q) html = searchHTML(q);
     else groups().forEach(function (g, gi) {
       var cats = state.data.categories.filter(function (c) { return c.group === g; });
-      html += '<section class="section" id="grp-' + gi + '" data-gi="' + gi + '"><h2' + (cats.length === 1 && cats[0].name === g ? ' class="vh"' : '') + '>' + esc(g) + '</h2>' + tilesHTML(cats) + '</section>';
+      html += '<section class="section" id="grp-' + gi + '" data-gi="' + gi + '"><div class="section__head"><h2>' + esc(g) + '</h2>' + (cats.length > 1 ? '<button class="shelf__more" data-action="open-cat" data-cat="sec:' + esc(g) + '" aria-label="' + esc(g) + ', показать все товары">Все ' + secCount(g) + icon('chevron', 16) + '</button>' : '') + '</div>' + tilesHTML(cats) + '</section>';
+      var sec = sectionOf(g), col = sec && sec.shelf && collection(sec.shelf);
+      if (col) html += shelfHTML(col.title, collectionItems(col), col.id);
     });
     $('#catalog').innerHTML = html;
     renderBanners();
@@ -598,7 +647,7 @@
       setTimeout(function () { el.remove(); }, 270);
     });
     stack = stack.filter(function (s) { return s !== id; });
-    if (id === 'category') openCat = null;
+    if (id === 'category') { openCat = null; renderSide(); }
     if (id === 'checkout') { renderPlace(); renderTabbar(); } // район могли сменить при оформлении
     if (!silent) syncBack();
     syncGuard();
@@ -633,26 +682,32 @@
   if (WA && WA.BackButton) { try { WA.BackButton.onClick(closeTop); } catch (e) {} }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeTop(); });
 
-  // категория или подборка (имя вида «col:сыр»)
+  // категория, подборка (имя вида «col:сыр») или раздел целиком («sec:Сыры»)
+  function pageTitle(name) {
+    var col = name.indexOf('col:') === 0 ? collection(name.slice(4)) : null;
+    return col ? col.title : name.replace(/^sec:/, '');
+  }
   function categoryBody(name) {
     var col = name.indexOf('col:') === 0 ? collection(name.slice(4)) : null;
     if (col) return (col.text ? '<p class="col-lead">' + esc(col.text) + '</p>' : '') + listHTML(collectionItems(col));
-    var items = state.data.catalog.filter(function (p) { return p.category === name; });
-    var g = groupOf(name), sib = state.data.categories.filter(function (c) { return c.group === g && (catCount(c.name) || c.name === name); });
-    var nav = sib.length > 1 ? '<nav class="subcats" aria-label="' + esc(g) + '">' + sib.map(function (c) {
-      return '<button class="chip' + (c.name === name ? ' is-active' : '') + '"' + (c.name === name ? ' aria-current="true"' : '') + ' data-action="switch-cat" data-cat="' + esc(c.name) + '">' + esc(c.name) + '</button>';
+    var whole = name.indexOf('sec:') === 0, g = whole ? name.slice(4) : groupOf(name);
+    var items = state.data.catalog.filter(function (p) { return whole ? groupOf(p.category) === g : p.category === name; });
+    var sib = state.data.categories.filter(function (c) { return c.group === g && (catCount(c.name) || c.name === name); });
+    var nav = sib.length > 1 ? '<nav class="subcats" aria-label="' + esc(g) + '">' + [{ name: 'sec:' + g, label: 'Все' }].concat(sib).map(function (c) {
+      return '<button class="chip' + (c.name === name ? ' is-active' : '') + '"' + (c.name === name ? ' aria-current="true"' : '') + ' data-action="switch-cat" data-cat="' + esc(c.name) + '">' + esc(c.label || c.name) + '</button>';
     }).join('') + '</nav>' : '';
     if (!items.length) return nav + '<div class="empty">Товары появятся совсем скоро</div>';
+    if (whole) return nav + listHTML(items, sib);
     var next = null;
     sib.forEach(function (c, i) { if (c.name === name) next = sib[i + 1]; });
     return nav + listHTML(items) + (next ? '<button class="next-cat" style="--tint:' + tint(g) + '" data-action="switch-cat" data-cat="' + esc(next.name) + '"><span><small>Дальше</small><b>' + esc(next.name) + '</b></span><span class="next-cat__img">' + mediaHTML(tileImage(next)) + '</span></button>' : '');
   }
   function openCategory(name) {
-    var col = name.indexOf('col:') === 0 ? collection(name.slice(4)) : null;
     state.meat = '';
-    openSheet('category', col ? col.title : name, categoryBody(name), '', { page: true });
+    openSheet('category', pageTitle(name), categoryBody(name), '', { page: true });
     openCat = name;
     centerSubcat();
+    renderSide();
   }
   // соседняя подкатегория без возврата на главную
   function switchCategory(name) {
@@ -660,12 +715,13 @@
     if (!sh) return openCategory(name);
     state.meat = ''; openCat = name;
     var old = sh.querySelector('.subcats'), x = old ? old.scrollLeft : 0;
-    sh.setAttribute('aria-label', name);
-    sh.querySelector('.sheet__head h2').textContent = name;
+    sh.setAttribute('aria-label', pageTitle(name));
+    sh.querySelector('.sheet__head h2').textContent = pageTitle(name);
     sh.querySelector('.sheet__body').innerHTML = categoryBody(name);
     sh.querySelector('.sheet__body').scrollTop = 0;
     if (sh.querySelector('.subcats')) sh.querySelector('.subcats').scrollLeft = x;
     centerSubcat(true);
+    renderSide();
   }
   function centerSubcat(smooth) {
     var box = document.querySelector('.subcats'), on = box && box.querySelector('.is-active');
