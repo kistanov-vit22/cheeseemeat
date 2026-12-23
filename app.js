@@ -98,7 +98,8 @@
   }
   function metaText(p) { return p.cut ? cutNote(p) : pieceOf(p) ? '1 ' + pieceUnit(p) + ' ≈ ' + pieceGrams(p) : esc(p.weight); }
   function pieceUnit(p) { return /сосиск/i.test(p.category || '') ? 'уп.' : 'шт'; }
-  function pieceNote(p) { return pieceOf(p) ? '<p class="muted" style="margin-top:8px">Цена за 1 кг — ' + fmt(p.price) + '. Вес ' + (pieceUnit(p) === 'уп.' ? 'упаковки' : 'штуки') + ' ≈ ' + pieceGrams(p) + ', он может отличаться, поэтому точную стоимость уточним при взвешивании.</p>' : ''; }
+  // если про цену за кг уже сказано в описании, второй раз не пишем
+  function pieceNote(p) { return pieceOf(p) && !/Цена (указана )?за 1 кг/.test(p.description) ? '<p class="muted" style="margin-top:8px">Цена за 1 кг — ' + fmt(p.price) + '. Вес ' + (pieceUnit(p) === 'уп.' ? 'упаковки' : 'штуки') + ' ≈ ' + pieceGrams(p) + ', он может отличаться, поэтому точную стоимость уточним при взвешивании.</p>' : ''; }
   function unitPrice(p, g) { if (pieceOf(p)) return Math.round(p.price * (p.piece[0] + p.piece[p.piece.length - 1]) / 2000); if (p.cut && p.weights) return Math.round(p.price * g / 1000); return p.cut ? Math.round(p.price * (g + spanOf(p) / 2) / 1000) : p.price; } // по середине диапазона
   function validKey(key) { var p = product(keyId(key)); return !!(p && p.available && !!p.cut === !!keyGrams(key)); }
   function gramsInCart(id) {
@@ -170,7 +171,7 @@
     var catalog = rows.map(function (r) {
       return {
         id: String(r.id), category: String(r.category || 'Другое'), name: String(r.name || ''),
-        description: String(r.description || ''), pricePending: r.price === null, price: Number(r.price) || 0, weight: String(r.weight || ''),
+        description: String(r.description || ''), pricePending: r.price === null, price: Number(r.price) || 0, weight: /^[xх]+$/i.test(String(r.weight || '').trim()) ? '' : String(r.weight || ''), // «XXXXX»: вес ещё не известен
         emoji: String(r.emoji || '🍽️'), image: String(r.image || ''),
         badge: String(r.badge || ''), oldPrice: Number(r.oldPrice) || 0,
         cut: r.cut === true || String(r.cut).toLowerCase() === 'true', span: Number(r.span) || 0, wmin: Number(r.wmin) || 0, wstep: Number(r.wstep) || 0, wmax: Number(r.wmax) || 0,
@@ -490,7 +491,7 @@
     var seen = {}, hits = [], weak = [];
     state.data.catalog.forEach(function (p, i) {
       if (seen[p.id]) return;
-      var byName = U.score(q, p.name), full = byName || U.score(q, p.name + ' ' + p.category + ' ' + groupOf(p.category));
+      var byName = U.rank(q, p.name), full = byName || U.score(q, p.name + ' ' + p.category + ' ' + groupOf(p.category));
       if (full) { seen[p.id] = true; hits.push({ p: p, s: byName ? 10 + byName : full, i: i }); }
       else if (U.score(q, p.name + ' ' + p.description)) { seen[p.id] = true; weak.push({ p: p, s: 0, i: i }); }
     });
@@ -693,7 +694,7 @@
     if (!lines.length) return '<div class="empty"><p>В корзине пока пусто</p><button class="btn" data-action="home">Выбрать продукты</button></div>';
     return goalHTML() + lines.map(function (l) {
       return '<div class="line"><button class="line__img" data-action="open-product" data-id="' + esc(l.p.id) + '" aria-label="' + esc(l.p.name) + '">' + mediaHTML(l.p.image, '', catImage(l.p.category)) + '</button>' +
-        '<div class="line__main"><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? priceText(l.p) : l.piece ? priceText(l.p) + ' · 1 ' + pieceUnit(l.p) + ' ≈ ' + pieceGrams(l.p) : fmt(l.p.price) + ' · ' + esc(l.p.weight)) + '</div>' +
+        '<div class="line__main"><div class="line__name">' + esc(l.p.name) + '</div><div class="muted">' + (l.grams ? priceText(l.p) : l.piece ? priceText(l.p) + ' · 1 ' + pieceUnit(l.p) + ' ≈ ' + pieceGrams(l.p) : fmt(l.p.price) + (l.p.weight ? ' · ' + esc(l.p.weight) : '')) + '</div>' +
         '<div class="line__foot">' + (l.grams ? weightStepper(l.p.id, l.grams) : '<div class="stepper"><button data-action="dec" data-id="' + esc(l.key) + '" aria-label="Меньше">−</button><span>' + l.qty + '</span><button data-action="inc" data-id="' + esc(l.key) + '" aria-label="Больше">+</button></div>') +
         '<b class="price">' + (l.grams || l.piece ? '≈ ' : '') + fmt(l.sum) + '</b></div></div></div>';
     }).join('') + '<button class="clear-link" data-action="clear-cart">Очистить корзину</button>' + shelfHTML('Добавить к заказу', cartExtras()) + cartNotice();

@@ -1,8 +1,8 @@
 // Сервисный воркер: статика открывается без сети, данные из таблицы всегда берутся свежими.
 // При изменении файлов сайта поднимите номер версии, чтобы клиенты получили обновление.
-var VERSION = 'v173-fresh';
+var VERSION = 'v174-fresh';
 var CACHE = 'cheese-' + VERSION;
-var FILES = ['./', 'index.html', 'styles.css?v=4', 'tiles.css?v=10', 'polish.css?v=2', 'nav.css?v=1', 'fresh.css?v=1', 'fonts/onest-cyr.woff2', 'fonts/onest-lat.woff2', 'fonts/onest-rub.woff2', 'config.js?v=11', 'demo-data.js?v=172', 'utils.js?v=1', 'app.js?v=26', 'checkout.js?v=10', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+var FILES = ['./', 'index.html', 'styles.css?v=4', 'tiles.css?v=10', 'polish.css?v=2', 'nav.css?v=2', 'fresh.css?v=1', 'fonts/onest-cyr.woff2', 'fonts/onest-lat.woff2', 'fonts/onest-rub.woff2', 'config.js?v=11', 'demo-data.js?v=173', 'utils.js?v=2', 'app.js?v=27', 'checkout.js?v=11', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));

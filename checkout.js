@@ -112,8 +112,8 @@
       if (t.id !== 'co-comment') saveProfileSoon(); // запоминаем, даже если заказ не оформили
     });
     sh.addEventListener('change', function (e) {
-      if (e.target.id === 'co-zone') { co.zoneId = e.target.value; saveProfileSoon(); renderDyn(); renderTotals(); }
-      if (e.target.id === 'co-point') { co.pickupId = e.target.value; renderDyn(); }
+      if (e.target.id === 'co-zone') { co.zoneId = e.target.value; saveProfileSoon(); clearErr(e.target.closest('.field')); renderDyn(); renderTotals(); }
+      if (e.target.id === 'co-point') { co.pickupId = e.target.value; clearErr(e.target.closest('.field')); renderDyn(); }
     });
     renderSeg(); renderDyn(); renderDays(); renderSlots(); renderTotals();
   }
@@ -181,6 +181,8 @@
   function renderDyn() {
     var el = $('#co-dyn'); if (!el) return;
     var d = A.state.data, html = '';
+    // поля ниже создаём заново, поэтому ошибки, которые ещё не исправлены, возвращаем на место
+    var errs = Array.prototype.map.call(el.querySelectorAll('.is-bad'), function (f) { return [f.dataset.f, f.querySelector('.err').textContent]; });
     if (co.mode === 'delivery') {
       html += '<div class="field" data-f="zone"><label for="co-zone">Район доставки</label><select id="co-zone">' + (zone() ? '' : '<option value="" disabled selected>Выберите район</option>') +
         d.zones.map(function (z) {
@@ -206,6 +208,8 @@
       if (p) html += '<p class="hint">' + esc(p.address) + (p.hours ? ' · ' + esc(p.hours) : '') + '</p>';
     }
     el.innerHTML = html;
+    errs.forEach(function (x) { bad(x[0], x[1]); });
+    if (!document.querySelector('.is-bad')) showErr('');
   }
 
   function renderDays() {
