@@ -298,6 +298,11 @@
     for (var i = 0; i < cs.length; i++) if (cs[i].category === c.name && cs[i].image) return cs[i].image;
     return c.image;
   }
+  // крупное фото плитки: своё из config.js (id товара или путь к файлу), иначе фото категории
+  function tilePhoto(c) {
+    var own = (CFG.tilePhotos || {})[c.name], p = own && product(own);
+    return p ? p.image || c.image : own || c.image;
+  }
   function tint(group) { return (CFG.groupTint || {})[group] || '#f3efe8'; }
   // Ряды всегда заполнены: по три в ряд, а остаток добираем крупными плитками.
   function tilesHTML(cats) {
@@ -311,7 +316,7 @@
   function tileHTML(c, size) {
     var soon = !catCount(c.name), look = c.image && CFG.tileLook, photo = look || c.image && (CFG.tilePhotoGroups || []).indexOf(c.group) >= 0;
     return '<button class="ctile ctile--' + size + (look ? ' ctile--' + look : photo ? ' ctile--photo' : '') + (soon ? ' tile--soon' : '') + '" style="--tint:' + tint(c.group) + '" data-action="open-cat" data-cat="' + esc(c.name) + '">' +
-      '<span class="ctile__t">' + esc(c.name) + '</span><span class="ctile__img">' + mediaHTML(photo ? c.image : tileImage(c), c.emoji) + '</span>' + (soon ? '<span class="soon">Скоро</span>' : '') + '</button>';
+      '<span class="ctile__t">' + esc(c.name) + '</span><span class="ctile__img">' + mediaHTML(photo ? tilePhoto(c) : tileImage(c), c.emoji) + '</span>' + (soon ? '<span class="soon">Скоро</span>' : '') + '</button>';
   }
 
   // ---------- подборки: кружки, полки и афиши на главной. Состав задаётся в config.js ----------
