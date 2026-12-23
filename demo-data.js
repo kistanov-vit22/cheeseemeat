@@ -518,8 +518,7 @@ window.DEMO_DATA = {
     { id: 'kirovsky', name: 'Кировский район', price: 250, freeFrom: 2000, minOrder: 800, eta: '60–80 мин' },
     { id: 'leninsky', name: 'Ленинский район', price: 250, freeFrom: 2000, minOrder: 800, eta: '60–80 мин' },
     { id: 'oktyabrsky', name: 'Октябрьский район', price: 250, freeFrom: 2000, minOrder: 800, eta: '60–80 мин' },
-    { id: 'sverdlovsky', name: 'Свердловский район', price: 250, freeFrom: 2000, minOrder: 800, eta: '60–80 мин' },
-    { id: 'z3', name: 'Пригород', price: 400, freeFrom: 3500, minOrder: 1200, eta: '90–120 мин' }
+    { id: 'sverdlovsky', name: 'Свердловский район', price: 250, freeFrom: 2000, minOrder: 800, eta: '60–80 мин' }
   ],
   pickup: [],
   settings: {}
