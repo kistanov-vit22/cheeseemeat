@@ -180,6 +180,7 @@ function doGet(e) {
     if (action === 'bootstrap') {
       return json_({ categories: categories_(), catalog: catalog_(), zones: zones_(), pickup: pickup_(), settings: {} });
     }
+    if (action === 'warm') { siteLoad_(); return json_({ ok: true }); } // покупатель открыл оформление: готовим список товаров заранее
     if (action === 'status') {
       var id = String(e.parameter.id || ''), token = String(e.parameter.token || '');
       var found = findOrder_(id);

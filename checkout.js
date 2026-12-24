@@ -71,8 +71,19 @@
     return { sub: sub, fee: fee, total: sub + fee, minOrder: minOrder, zone: z };
   }
 
+  // Пока покупатель заполняет форму, соединяемся с Google и просим скрипт приготовить список товаров: заказ уйдёт быстрее.
+  // Ответ не важен: не получилось — заказ отправится как обычно.
+  var warmAt = 0;
+  function warmUp() {
+    var API = CFG.ORDER_URL || CFG.API_URL;
+    if (!API || Date.now() - warmAt < 180000) return;
+    warmAt = Date.now();
+    fetch(API + '?action=warm', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { warmAt = 0; });
+  }
+
   // ---------- форма ----------
   function openCheckout() {
+    warmUp();
     var d = A.state.data, profile = A.store('profile') || {}, u = userUnsafe();
     var name = profile.name || (u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : '');
     var pl = A.store('place') || {}; // так адрес хранила прошлая версия сайта
@@ -116,6 +127,7 @@
       if (t.id !== 'co-comment') saveProfileSoon(); // запоминаем, даже если заказ не оформили
     }
     sh.addEventListener('input', function (e) { take(e.target, e); });
+    sh.addEventListener('pointerdown', warmUp); // форму держали открытой дольше трёх минут: готовим заново
     sh.addEventListener('compositionend', function (e) { if (e.target.id === 'co-phone') take(e.target); });
     sh.addEventListener('focusout', function (e) { if (e.target.id === 'co-phone' && e.target.value !== U.formatPhone(e.target.value, true)) take(e.target); });
     sh.addEventListener('change', function (e) {

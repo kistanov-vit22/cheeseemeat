@@ -66,12 +66,31 @@ function parseSiteData_(text) {
   return value();
 }
 
-var siteData_ = null;
-function siteFile_() {
-  if (!siteData_) siteData_ = parseSiteData_(UrlFetchApp.fetch(SITE_DATA_URL).getContentText('UTF-8'));
+// Для проверки заказа нужны не все поля товара. Короткий список помещается в кэш скрипта, и заказ не ждёт загрузку сайта.
+var SITE_CACHE_KEY = 'site-v1', SITE_CACHE_SECONDS = 600;
+var siteData_ = null, siteFromCache_ = false;
+
+// Загружает свежие данные с сайта и кладёт короткий список в кэш
+function siteLoad_() {
+  var d = parseSiteData_(UrlFetchApp.fetch(SITE_DATA_URL).getContentText('UTF-8'));
+  siteData_ = {
+    catalog: d.catalog.map(function (p) {
+      return { id: p.id, name: p.name, price: p.price, available: p.available, cut: p.cut, weights: p.weights, span: p.span, piece: p.piece };
+    }),
+    zones: d.zones
+  };
+  siteFromCache_ = false;
+  // кэш только ускоряет: если он недоступен, заказ пройдёт по свежим данным
+  try { CacheService.getScriptCache().put(SITE_CACHE_KEY, JSON.stringify(siteData_), SITE_CACHE_SECONDS); } catch (e) {}
   return siteData_;
 }
-
+function siteFile_() {
+  if (siteData_) return siteData_;
+  try { siteData_ = JSON.parse(CacheService.getScriptCache().get(SITE_CACHE_KEY)); } catch (e) {}
+  if (!siteData_) return siteLoad_();
+  siteFromCache_ = true;
+  return siteData_;
+}
 // Цена одной позиции: те же правила, что в app.js (unitPrice)
 function sitePrice_(p, grams) {
   var price = Number(p.price) || 0, nums = function (a) { return a.map(Number).filter(Boolean).sort(function (x, y) { return x - y; }); };
@@ -82,9 +101,11 @@ function sitePrice_(p, grams) {
 
 // Список для проверки заказа: у каждой строки уже посчитана цена за выбранный вес
 function siteCatalog_(items) {
-  var byId = {};
-  siteFile_().catalog.forEach(function (p) { if (!byId[p.id]) byId[p.id] = p; });
-  var out = [];
+  var byId = {}, out = [];
+  function index() { byId = {}; siteFile_().catalog.forEach(function (p) { if (!byId[p.id]) byId[p.id] = p; }); }
+  index();
+  // товара нет в кэше или он был недоступен: возможно, сайт только что обновили
+  if (siteFromCache_ && (items || []).some(function (it) { var p = byId[String(it.id)]; return !p || p.price === null || p.available === false; })) { siteLoad_(); index(); }
   (items || []).forEach(function (it) {
     var p = byId[String(it.id)], grams = Math.floor(Number(it.grams)) || 0;
     if (!p || p.price === null || p.available === false || !!p.cut !== grams > 0 || grams < 0) return;
@@ -104,6 +125,6 @@ function siteZones_() {
 
 // Проверка после установки: выберите siteTest и нажмите «Выполнить», в журнале будет число товаров
 function siteTest() {
-  var d = siteFile_();
+  var d = siteLoad_();
   Logger.log('Товаров на сайте: ' + d.catalog.length + ', зон доставки: ' + d.zones.length);
 }
