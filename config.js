@@ -96,7 +96,7 @@ window.APP_CONFIG = {
       { name: 'Макароны', from: ['Макароны'] },
       { name: 'Крупа', from: ['Крупа'] },
       { name: 'Кетчуп, майонез, соусы', from: ['Соусы'] },
-      { name: 'Горчица, хрен, аджика', photo: 'img/categories/v181-gorchitsa-hren.webp', items: ['p40', 'pv12', 'pv13', 'pv14', 'p41', 'pv15', 'p43', 'p44', 'p309', 'p310', 'p311'] },
+      { name: 'Горчица, хрен, аджика', photo: 'img/categories/v181-gorchitsa-hren.webp', items: ['p40', 'pv12', 'pv13', 'pv14', 'p41', 'pv15', 'p43', 'p309', 'p310', 'p311'] },
       { name: 'Масло растительное', from: ['Масло растительное'] },
       { name: 'Мука, соль, сахар', from: ['Мука', 'Соль, сахар'] } ] },
     { title: 'Консервы', tint: '#dcead0', cats: [
