@@ -509,23 +509,54 @@
     $('#cats').innerHTML = groups().map(function (g, i) {
       return '<button class="chip" data-action="chip" data-gi="' + i + '">' + esc(g) + '</button>';
     }).join('');
+    buildSide();
     setGroup(0);
     updateCatsEdges();
   }
   // Компьютер: разделы всегда слева, у открытого видны подкатегории. На телефоне колонка скрыта, там табы.
-  function renderSide() {
-    var open = openCat && openCat.indexOf('col:') !== 0 ? openCat : '', cur = open ? (open.indexOf('sec:') === 0 ? open.slice(4) : groupOf(open)) : openCat ? '' : groups()[state.group];
+  // Строим один раз, дальше меняем только классы: так подкатегории раскрываются плавно.
+  function buildSide() {
     $('#side').innerHTML = groups().map(function (g) {
-      var on = g === cur;
-      return '<button class="side__g' + (on ? ' is-on' : '') + '" data-action="switch-cat" data-cat="sec:' + esc(g) + '"' + (open === 'sec:' + g ? ' aria-current="true"' : '') + '><i style="background:' + tint(g) + '"></i>' + esc(g) + '</button>' +
-        (on ? secCats(g).map(function (c) { return '<button class="side__c' + (c.name === open ? ' is-on' : '') + '" data-action="switch-cat" data-cat="' + esc(c.name) + '"' + (c.name === open ? ' aria-current="true"' : '') + '>' + esc(c.name) + '<small>' + catCount(c.name) + '</small></button>'; }).join('') : '');
+      return '<div class="side__box" data-g="' + esc(g) + '"><button class="side__g" data-action="switch-cat" data-cat="sec:' + esc(g) + '"><i style="background:' + tint(g) + '"></i>' + esc(g) + '</button><div class="side__sub"><div>' +
+        secCats(g).map(function (c) { return '<button class="side__c" data-action="switch-cat" data-cat="' + esc(c.name) + '">' + esc(c.name) + '<small>' + catCount(c.name) + '</small></button>'; }).join('') + '</div></div></div>';
     }).join('');
+  }
+  function sideGroup() { // какой раздел сейчас открыт или на экране
+    if (!openCat) return groups()[state.group];
+    return openCat.indexOf('col:') === 0 ? '' : openCat.indexOf('sec:') === 0 ? openCat.slice(4) : groupOf(openCat);
+  }
+  // byScroll: выделяем раздел сразу, а раскрываем, когда страница остановится (settleBar)
+  function renderSide(byScroll) {
+    var cur = sideGroup();
+    document.querySelectorAll('.side__box').forEach(function (b) { b.classList.toggle('is-on', b.dataset.g === cur); });
+    document.querySelectorAll('#side button').forEach(function (b) {
+      var on = b.dataset.cat === openCat;
+      b.classList.toggle('is-on', on);
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+    if (!byScroll) expandSide();
+  }
+  var sideTimer;
+  function expandSide() {
+    var cur = sideGroup(), open = null, changed = false;
+    document.querySelectorAll('.side__box').forEach(function (b) {
+      var on = b.dataset.g === cur;
+      if (on) open = b;
+      if (b.classList.contains('is-open') !== on) { b.classList.toggle('is-open', on); changed = true; }
+    });
+    if (!changed || !open) return;
+    clearTimeout(sideTimer); // на низком экране: когда раскрылся, показать раздел целиком
+    sideTimer = setTimeout(function () {
+      var side = $('#side'), a = open.getBoundingClientRect(), b = side.getBoundingClientRect();
+      var d = a.top < b.top ? a.top - b.top : Math.min(a.top - b.top, Math.max(0, a.bottom - b.bottom));
+      if (d) side.scrollBy({ top: d, behavior: 'smooth' });
+    }, 320);
   }
   // byScroll: раздел сменился от прокрутки. Цвет меняем сразу, а полосу двигаем, когда страница остановится, иначе она дёргается под пальцем.
   var barTimer;
   function setGroup(i, byScroll) {
     state.group = i;
-    renderSide();
+    renderSide(byScroll);
     var box = $('#cats'), act = null;
     box.querySelectorAll('.chip').forEach(function (c) {
       var on = Number(c.dataset.gi) === i;
@@ -544,6 +575,7 @@
     clearTimeout(barTimer);
     barTimer = setTimeout(function () {
       barTimer = 0;
+      expandSide();
       var box = $('#cats'), act = box.querySelector('.is-active'), max = box.scrollWidth - box.clientWidth;
       if (!act) return;
       var l = act.offsetLeft - box.scrollLeft, r = l + act.offsetWidth;

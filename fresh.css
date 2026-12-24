@@ -236,7 +236,15 @@ button { touch-action: manipulation; }
   .side button:hover { background: var(--bg); }
   .side__g { min-height: 46px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 8px; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
   .side__g i { width: 30px; height: 30px; flex: none; border-radius: 10px; }
-  .side__g.is-on { font-weight: 800; }
+  .side__box { flex: none; }
+  .side__g, .side__c { width: 100%; transition: background-color .18s ease, color .18s ease, font-weight .22s ease; }
+  .side__g i { transition: transform .28s var(--ease); }
+  .side__box.is-on .side__g { font-weight: 800; }
+  .side__box.is-on .side__g i { transform: scale(1.12); }
+  /* подкатегории раскрываются по высоте, свёрнутые недоступны и с клавиатуры */
+  .side__sub { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .28s var(--ease), opacity .2s ease, visibility .28s; }
+  .side__sub > div { min-height: 0; overflow: hidden; display: grid; gap: 2px; }
+  .side__box.is-open .side__sub { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
   .side__c { min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px 4px 50px; font-size: 14px; line-height: 1.2; }
   .side__c small { color: var(--muted); font-size: 12px; }
   .side .side__c.is-on { background: var(--accent); color: #fff; font-weight: 600; }
