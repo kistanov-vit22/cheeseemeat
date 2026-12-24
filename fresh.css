@@ -111,6 +111,7 @@ button { touch-action: manipulation; }
 .subcats::-webkit-scrollbar { display: none; }
 .chip { height: 40px; background: var(--bg); color: var(--text); font-weight: 600; }
 .chip.is-active { background: var(--accent); color: #fff; }
+.cats .chip { transition: background-color .18s ease, color .18s ease; }
 .filter { background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); }
 .filter.is-on { box-shadow: none; }
 .col-lead { color: var(--muted); margin-bottom: 14px; }

@@ -35,10 +35,10 @@ body.has-sheet { overflow: hidden; }
 .cats { display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px 10px; scrollbar-width: none; position: relative; }
 .cats::-webkit-scrollbar { display: none; }
 .chip { color: #5f5c57; }
-.cats-arrow { position: absolute; top: 0; bottom: 0; width: 64px; display: none; align-items: center; color: var(--text); }
+.cats-arrow { position: absolute; top: 0; bottom: 0; width: 64px; display: flex; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s; align-items: center; color: var(--text); }
 .cats-arrow--r { right: 0; justify-content: flex-end; padding-right: 10px; background: linear-gradient(90deg, rgba(255,255,255,0), #fff 55%); }
 .cats-arrow--l { left: 0; justify-content: flex-start; padding-left: 10px; background: linear-gradient(270deg, rgba(255,255,255,0), #fff 55%); }
-.more-right .cats-arrow--r, .more-left .cats-arrow--l { display: flex; }
+.more-right .cats-arrow--r, .more-left .cats-arrow--l { opacity: 1; visibility: visible; }
 .fixed-q { margin: 0 0 12px; }
 .section { scroll-margin-top: calc(var(--top-h) + 58px); }
 

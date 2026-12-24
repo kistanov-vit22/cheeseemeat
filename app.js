@@ -521,7 +521,9 @@
         (on ? secCats(g).map(function (c) { return '<button class="side__c' + (c.name === open ? ' is-on' : '') + '" data-action="switch-cat" data-cat="' + esc(c.name) + '"' + (c.name === open ? ' aria-current="true"' : '') + '>' + esc(c.name) + '<small>' + catCount(c.name) + '</small></button>'; }).join('') : '');
     }).join('');
   }
-  function setGroup(i) {
+  // byScroll: раздел сменился от прокрутки. Цвет меняем сразу, а полосу двигаем, когда страница остановится, иначе она дёргается под пальцем.
+  var barTimer;
+  function setGroup(i, byScroll) {
     state.group = i;
     renderSide();
     var box = $('#cats'), act = null;
@@ -530,7 +532,23 @@
       c.classList.toggle('is-active', on);
       if (on) { act = c; c.setAttribute('aria-current', 'true'); } else c.removeAttribute('aria-current');
     });
-    if (act) box.scrollTo({ left: act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2, behavior: 'smooth' });
+    clearTimeout(barTimer); barTimer = 0;
+    if (byScroll) settleBar(); else if (act) centerChip(act);
+  }
+  function centerChip(act) {
+    var box = $('#cats');
+    box.scrollTo({ left: act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2, behavior: 'smooth' });
+  }
+  // Прокрутка затихла: если активный раздел не виден целиком (или под стрелкой), один раз подвинуть полосу к нему.
+  function settleBar() {
+    clearTimeout(barTimer);
+    barTimer = setTimeout(function () {
+      barTimer = 0;
+      var box = $('#cats'), act = box.querySelector('.is-active'), max = box.scrollWidth - box.clientWidth;
+      if (!act) return;
+      var l = act.offsetLeft - box.scrollLeft, r = l + act.offsetWidth;
+      if (l < (box.scrollLeft > 4 ? 40 : 0) || r > box.clientWidth - (box.scrollLeft < max - 4 ? 40 : 0)) centerChip(act);
+    }, 180);
   }
   // затухание и стрелка у края, за которым есть ещё табы
   function updateCatsEdges() {
@@ -904,6 +922,7 @@
   // подсветка активного раздела при прокрутке
   var ticking = false;
   window.addEventListener('scroll', function () {
+    if (barTimer) settleBar(); // страница ещё едет
     if (chipLock) { // ждём, пока плавная прокрутка закончится
       clearTimeout(chipLock); chipLock = setTimeout(function () { chipLock = 0; }, 120);
       return;
@@ -914,7 +933,10 @@
       ticking = false;
       var current = null, line = $('#top').offsetHeight + $('#catsWrap').offsetHeight + 24;
       document.querySelectorAll('.section').forEach(function (s) { if (s.getBoundingClientRect().top < line) current = Number(s.dataset.gi); });
-      if (current != null && current !== state.group) setGroup(current);
+      // запас у границы: назад переключаем чуть позже, чтобы раздел не мигал туда-сюда
+      var now = document.getElementById('grp-' + state.group);
+      if (current != null && current === state.group - 1 && now && now.getBoundingClientRect().top < line + 40) return;
+      if (current != null && current !== state.group) setGroup(current, true);
     });
   }, { passive: true });
 
