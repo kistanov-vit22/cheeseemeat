@@ -1,9 +1,14 @@
 .order-total { font-size: 20px; }
 #result_list .order-total { font-size: inherit; }
 .field-picked_grams input { width: 90px; font-size: 16px; }
-.field-name input { width: 230px; }
 .field-qty input, .field-price input { width: 65px; }
 .inline-group .tabular td.original p { display: none; }
 .inline-group .tabular tr.has_original td { padding-top: 8px; }
 .line-sum { white-space: nowrap; }
-tr.is-missing .field-name input { text-decoration: line-through; opacity: .6; }
+tr.is-missing .item-name { text-decoration: line-through; opacity: .6; }
+/* Состав заказа сразу под итогом: с ним работают при сборке */
+#order_form > div { display: flex; flex-direction: column; }
+#order_form > div > * { order: 3; }
+#order_form > div > .submit-row:first-of-type, #order_form > div > fieldset:first-of-type { order: 1; }
+#order_form > div > .inline-group { order: 2; }
+#order_form > div > .submit-row:last-of-type { order: 4; }

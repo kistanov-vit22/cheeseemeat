@@ -14,6 +14,7 @@
 | `config.js` | Название, условия заказа, баннеры, часы работы, URL бэкенда, ключ подсказок адреса |
 | `demo-data.js` | Каталог сайта: товары, цены, зоны доставки |
 | `Code.gs`, `SiteCatalog.gs` | Бэкенд для Google Apps Script |
+| `server/`, `compose.yaml` | Свой сервер с админкой, см. `server/README.md` |
 | `tests/` | Проверки: `node --test tests/*.test.js` |
 
 ## Как PWA (без MAX)

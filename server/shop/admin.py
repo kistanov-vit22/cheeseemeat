@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib import admin, messages
+from django.db import models
 from django.db.models import Count, Q
 from django.http import HttpResponseRedirect
 from django.urls import reverse
@@ -193,12 +194,31 @@ class ShopSettingsAdmin(admin.ModelAdmin):
         return HttpResponseRedirect(reverse('admin:shop_shopsettings_change', args=[ShopSettings.load().pk]))
 
 
+class ProductName(forms.HiddenInput):
+    """У заказанной позиции товар не меняют: показываем название, как его видел покупатель."""
+
+    def __init__(self, name):
+        super().__init__()
+        self.name = name
+        self.input_type = 'hidden'
+
+    is_hidden = False
+
+    def render(self, *args, **kwargs):
+        return format_html('{}<b class="item-name">{}</b>', super().render(*args, **kwargs), self.name)
+
+
 class OrderItemForm(forms.ModelForm):
-    def clean(self):
-        data = super().clean()
-        if not self.instance.pk and not data.get('product') and not (data.get('name') and data.get('price')):
-            raise forms.ValidationError('Выберите товар или впишите название и цену')
-        return data
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        product = self.fields['product']
+        if self.instance.pk:
+            product.widget = ProductName(self.instance.name)
+        else:
+            product.required = True
+            widget = product.widget
+            widget.can_add_related = widget.can_change_related = widget.can_delete_related = widget.can_view_related = False
+            self.fields['price'].help_text = 'Пусто: из каталога'
 
 
 class OrderItemInline(admin.TabularInline):
@@ -206,7 +226,7 @@ class OrderItemInline(admin.TabularInline):
     form = OrderItemForm
     extra = 0
     autocomplete_fields = ['product']
-    fields = ['product', 'name', 'ordered', 'qty', 'price', 'picked_grams', 'is_missing', 'line_sum']
+    fields = ['product', 'ordered', 'qty', 'price', 'picked_grams', 'is_missing', 'line_sum']
     readonly_fields = ['ordered', 'line_sum']
 
     @admin.display(description='Заказано')
@@ -244,7 +264,7 @@ def receipt(order):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ['number', 'created_at', 'is_processed', 'status', 'name', 'phone', 'address', 'date', 'total_text']
+    list_display = ['number', 'created_at', 'is_processed', 'status', 'total_text', 'name', 'phone', 'address', 'date']
     list_display_links = ['number', 'created_at']
     list_editable = ['is_processed', 'status']
     list_filter = ['is_processed', 'status', 'date', 'zone', 'mode']
@@ -255,6 +275,7 @@ class OrderAdmin(admin.ModelAdmin):
     inlines = [OrderItemInline]
     actions = ['process', 'unprocess']
     raw_id_fields = ['customer']
+    formfield_overrides = {models.TextField: {'widget': forms.Textarea(attrs={'rows': 2, 'cols': 80})}}
     readonly_fields = ['number', 'created_at', 'ordered_text', 'total_text', 'receipt_text', 'client_link', 'telegram_sent_at', 'email_sent_at']
     fieldsets = [
         (None, {'fields': [('is_processed', 'status'), ('total_text', 'ordered_text', 'delivery'), 'note']}),
@@ -292,9 +313,9 @@ class OrderAdmin(admin.ModelAdmin):
     def save_formset(self, request, form, formset, change):
         for item in formset.save(commit=False):
             if not item.pk and item.product:  # добавили при сборке: название и цену берём из каталога
-                name, price = item.name, item.price
+                price = item.price
                 item.fill_from(item.product)
-                item.name, item.price = name or item.name, price or item.price
+                item.price = price or item.price
             item.save()
         for item in formset.deleted_objects:
             item.delete()

@@ -95,6 +95,7 @@ class AdminTest(CatalogTestCase):
         self.form(self.url(order), **{'items-1-is_missing': 'on', 'items-TOTAL_FORMS': 3, 'items-2-product': extra.pk, 'items-2-qty': 2, 'items-2-price': 0, 'items-2-order': order.pk})
         order = Order.objects.get()
         self.assertEqual(order.total, round(cut.price * 0.52) + 200 + order.delivery)
+        self.assertEqual(order.items.last().name, extra.name)
         text = receipt(order)
         self.assertIn('Нет в наличии: ' + second.name, text)
         self.assertIn('520 г', text)

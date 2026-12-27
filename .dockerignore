@@ -3,3 +3,5 @@
 docs
 tests
 **/__pycache__
+*.txt
+!server/requirements.txt

@@ -682,7 +682,7 @@
     sh.className = 'sheet' + (page ? ' sheet--page' : '') + (opts && opts.form ? ' sheet--form' : ''); sh.dataset.sheet = id;
     sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', title);
     if (booting) { ov.classList.add('is-in'); sh.classList.add('is-in'); }
-    var h = page ? 'h1' : 'h2';
+    var h = page && !(booting && PAGE.type === 'product') ? 'h1' : 'h2'; // главный заголовок на странице один
     sh.innerHTML = '<div class="sheet__head">' + (page ? '<button class="sheet__x" data-action="close" aria-label="Назад в каталог">' + icon('back') + '</button><' + h + '>' + esc(title) + '</' + h + '>'
       : '<h2>' + esc(title) + '</h2><button class="sheet__x" data-action="close" aria-label="Закрыть">' + icon('close', 18) + '</button>') + '</div>' +
       '<div class="sheet__body">' + bodyHTML + '</div>' + (footHTML ? '<div class="sheet__foot">' + footHTML + '</div>' : '');
@@ -798,7 +798,7 @@
     state.meat = ''; openCat = name;
     var old = sh.querySelector('.subcats'), x = old ? old.scrollLeft : 0;
     sh.setAttribute('aria-label', pageTitle(name));
-    sh.querySelector('.sheet__head h1').textContent = pageTitle(name);
+    sh.querySelector('.sheet__head h1, .sheet__head h2').textContent = pageTitle(name);
     sh.querySelector('.sheet__body').innerHTML = categoryBody(name);
     sh.querySelector('.sheet__body').scrollTop = 0;
     if (sh.querySelector('.subcats')) sh.querySelector('.subcats').scrollLeft = x;
