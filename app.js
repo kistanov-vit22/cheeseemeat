@@ -30,6 +30,8 @@
       else WA.HapticFeedback.impactOccurred(kind || 'light').catch(function () {});
     } catch (e) {}
   }
+  // С сервером у товара и категории есть свой адрес: тогда это ссылка (её видят поисковики и можно открыть в новой вкладке), без сервера — кнопка.
+  function link(url, attrs, html) { return url ? '<a href="' + esc(url) + '" ' + attrs + '>' + html + '</a>' : '<button ' + attrs + '>' + html + '</button>'; }
   var toastTimer;
   function toast(msg) {
     var t = $('#toast');
@@ -168,7 +170,7 @@
     list.forEach(function (s) { s.cats.forEach(function (c) {
       (c.from || []).forEach(function (f) { taken[f] = true; });
       var src = cats.filter(function (x) { return x.name === (c.from || [])[0]; })[0] || {};
-      out.push({ group: s.title, name: c.name, emoji: src.emoji, image: src.image || c.photo || '' });
+      out.push({ group: s.title, name: c.name, emoji: src.emoji, image: src.image || c.photo || '', url: src.url });
     }); });
     return out.concat(cats.filter(function (c) { return !taken[c.name]; }));
   }
@@ -205,7 +207,7 @@
     rows = placeInSections(rows);
     var catalog = rows.map(function (r) {
       return {
-        id: String(r.id), category: String(r.category || 'Другое'), name: String(r.name || ''), alt: [alt[r.id], r.was].filter(Boolean).join(' '), // alt — название повтора и прежняя категория, по ним тоже ищем
+        id: String(r.id), category: String(r.category || 'Другое'), name: String(r.name || ''), url: String(r.url || ''), alt: [alt[r.id], r.was, r.searchWords].filter(Boolean).join(' '), // alt — название повтора и прежняя категория, по ним тоже ищем
         description: String(r.description || ''), pricePending: r.price === null, price: Number(r.price) || 0, weight: /^[xх]+$/i.test(String(r.weight || '').trim()) ? '' : String(r.weight || ''), // «XXXXX»: вес ещё не известен
         emoji: String(r.emoji || '🍽️'), image: String(r.image || ''),
         badge: String(r.badge || ''), oldPrice: Number(r.oldPrice) || 0,
@@ -217,7 +219,7 @@
       };
     }).filter(function (p) { return p.id && p.name; });
     var cats = sectionCats(d.categories || []).map(function (c) {
-      return { group: String(c.group || 'Каталог'), name: String(c.name || ''), emoji: String(c.emoji || '🍽️'), image: String(c.image || '') };
+      return { group: String(c.group || 'Каталог'), name: String(c.name || ''), emoji: String(c.emoji || '🍽️'), image: String(c.image || ''), url: String(c.url || '') };
     }).filter(function (c) { return c.name; });
     // категории, которых нет в списке, но которые есть у товаров, добавляем сами
     var known = {};
@@ -323,7 +325,7 @@
       '<div class="card__pic"><div class="card__img" data-action="open-product" data-id="' + esc(p.id) + '">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + (p.badge ? '<span class="pbadge">' + esc(p.badge) + '</span>' : '') + '</div>' +
         '<span class="qty" data-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>' +
       '<div class="card__body"><span class="prices">' + priceHTML(p) + '</span>' +
-        '<button class="card__name" data-action="open-product" data-id="' + esc(p.id) + '">' + esc(p.name) + '</button>' +
+        link(p.url, 'class="card__name" data-action="open-product" data-id="' + esc(p.id) + '"', esc(p.name)) +
         '<div class="card__meta">' + metaText(p) + '</div>' +
       '</div></article>';
   }
@@ -353,8 +355,8 @@
   }
   function tileHTML(c, size) {
     var soon = !catCount(c.name), look = c.image && CFG.tileLook, photo = look || c.image && (CFG.tilePhotoGroups || []).indexOf(c.group) >= 0;
-    return '<button class="ctile ctile--' + size + (look ? ' ctile--' + look + (tileOwn(c) ? ' ctile--pack' : '') : photo ? ' ctile--photo' : '') + (soon ? ' tile--soon' : '') + '" style="--tint:' + tint(c.group) + '" data-action="open-cat" data-cat="' + esc(c.name) + '">' +
-      '<span class="ctile__t">' + esc(c.name) + (soon ? '' : '<small>' + catCount(c.name) + '</small>') + '</span><span class="ctile__img">' + mediaHTML(photo ? tilePhoto(c) : tileImage(c), c.emoji) + '</span>' + (soon ? '<span class="soon">Скоро</span>' : '') + '</button>';
+    return link(c.url, 'class="ctile ctile--' + size + (look ? ' ctile--' + look + (tileOwn(c) ? ' ctile--pack' : '') : photo ? ' ctile--photo' : '') + (soon ? ' tile--soon' : '') + '" style="--tint:' + tint(c.group) + '" data-action="open-cat" data-cat="' + esc(c.name) + '"',
+      '<span class="ctile__t">' + esc(c.name) + (soon ? '' : '<small>' + catCount(c.name) + '</small>') + '</span><span class="ctile__img">' + mediaHTML(photo ? tilePhoto(c) : tileImage(c), c.emoji) + '</span>' + (soon ? '<span class="soon">Скоро</span>' : ''));
   }
 
   // ---------- подборки: кружки, полки и афиши на главной. Состав задаётся в config.js ----------
@@ -492,7 +494,7 @@
     $('#catsPrev').innerHTML = icon('back', 18);
     $('#shopName').textContent = CFG.shopName;
     $('#tagline').textContent = CFG.tagline;
-    document.title = CFG.shopName;
+    if (!CFG.server) document.title = CFG.shopName;
   }
 
   function renderBanners() {
@@ -518,7 +520,7 @@
   function buildSide() {
     $('#side').innerHTML = groups().map(function (g) {
       return '<div class="side__box" data-g="' + esc(g) + '"><button class="side__g" data-action="switch-cat" data-cat="sec:' + esc(g) + '"><i style="background:' + tint(g) + '"></i>' + esc(g) + '</button><div class="side__sub"><div>' +
-        secCats(g).map(function (c) { return '<button class="side__c" data-action="switch-cat" data-cat="' + esc(c.name) + '">' + esc(c.name) + '<small>' + catCount(c.name) + '</small></button>'; }).join('') + '</div></div></div>';
+        secCats(g).map(function (c) { return link(c.url, 'class="side__c" data-action="switch-cat" data-cat="' + esc(c.name) + '"', esc(c.name) + '<small>' + catCount(c.name) + '</small>'); }).join('') + '</div></div></div>';
     }).join('');
   }
   function sideGroup() { // какой раздел сейчас открыт или на экране
@@ -529,7 +531,7 @@
   function renderSide(byScroll) {
     var cur = sideGroup();
     document.querySelectorAll('.side__box').forEach(function (b) { b.classList.toggle('is-on', b.dataset.g === cur); });
-    document.querySelectorAll('#side button').forEach(function (b) {
+    document.querySelectorAll('#side button, #side a').forEach(function (b) {
       var on = b.dataset.cat === openCat;
       b.classList.toggle('is-on', on);
       if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
@@ -621,14 +623,16 @@
       (items.length ? '<h2>Товары <small class="muted">' + items.length + '</small></h2>' + listHTML(items) : '') + '</section>';
   }
 
+  var homeReady = false; // открыли сразу товар или категорию: главную рисуем, когда к ней вернутся
   function renderCatalog() {
+    homeReady = true;
     var q = state.query.trim(), html = '';
     $('#catsWrap').hidden = !!q; $('#catTitle').hidden = !!q;
     $('#searchClear').hidden = !$('#search').value;
     if (q) html = searchHTML(q);
     else groups().forEach(function (g, gi) {
       var cats = state.data.categories.filter(function (c) { return c.group === g; });
-      html += '<section class="section" id="grp-' + gi + '" data-gi="' + gi + '"><div class="section__head"><h2>' + esc(g) + '</h2>' + (cats.length > 1 ? '<button class="shelf__more" data-action="open-cat" data-cat="sec:' + esc(g) + '" aria-label="' + esc(g) + ', показать все товары">Все ' + secCount(g) + icon('chevron', 16) + '</button>' : '') + '</div>' + tilesHTML(cats) + '</section>';
+      html += '<section class="section" id="grp-' + gi + '" data-gi="' + gi + '"><div class="section__head"><h2>' + esc(g) + '</h2>' + (cats.length > 1 ? link(pageUrl('sec:' + g), 'class="shelf__more" data-action="open-cat" data-cat="sec:' + esc(g) + '" aria-label="' + esc(g) + ', показать все товары"', 'Все ' + secCount(g) + icon('chevron', 16)) : '') + '</div>' + tilesHTML(cats) + '</section>';
       var sec = sectionOf(g), col = sec && sec.shelf && collection(sec.shelf);
       if (col) html += shelfHTML(col.title, collectionItems(col), col.id);
     });
@@ -677,7 +681,9 @@
     var sh = document.createElement('div');
     sh.className = 'sheet' + (page ? ' sheet--page' : '') + (opts && opts.form ? ' sheet--form' : ''); sh.dataset.sheet = id;
     sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', title);
-    sh.innerHTML = '<div class="sheet__head">' + (page ? '<button class="sheet__x" data-action="close" aria-label="Назад в каталог">' + icon('back') + '</button><h2>' + esc(title) + '</h2>'
+    if (booting) { ov.classList.add('is-in'); sh.classList.add('is-in'); }
+    var h = page ? 'h1' : 'h2';
+    sh.innerHTML = '<div class="sheet__head">' + (page ? '<button class="sheet__x" data-action="close" aria-label="Назад в каталог">' + icon('back') + '</button><' + h + '>' + esc(title) + '</' + h + '>'
       : '<h2>' + esc(title) + '</h2><button class="sheet__x" data-action="close" aria-label="Закрыть">' + icon('close', 18) + '</button>') + '</div>' +
       '<div class="sheet__body">' + bodyHTML + '</div>' + (footHTML ? '<div class="sheet__foot">' + footHTML + '</div>' : '');
     if (!page) $('#sheets').appendChild(ov);
@@ -708,17 +714,42 @@
 
   // «Назад» (свайп на Android, кнопка браузера) закрывает верхнее окошко, а не уходит с сайта.
   // Пока открыто хоть одно окошко, в истории браузера лежит одна служебная запись.
-  var guardOn = false, selfBack = false;
+  // landed — сколько окошек открыл сам адрес страницы (товар, категория): для них лишних записей в истории не делаем.
+  var guardOn = false, selfBack = false, booting = false, landed = 0;
   function layers() { return stack.length + (state.query.trim() ? 1 : 0); }
   function syncGuard() {
-    if (layers() > 0 && !guardOn) {
+    if (booting) return;
+    landed = Math.min(landed, layers());
+    if (!layers() && !homeReady && state.data.catalog.length) renderCatalog();
+    if (layers() > landed && !guardOn) {
       try { history.pushState({ layer: 1 }, ''); guardOn = true; } catch (e) {}
-    } else if (layers() === 0 && guardOn) {
+    } else if (layers() <= landed && guardOn) {
       // с задержкой: если сразу откроется другое окошко, запись остаётся
       setTimeout(function () {
-        if (layers() === 0 && guardOn) { guardOn = false; selfBack = true; history.back(); }
+        if (layers() <= landed && guardOn) { guardOn = false; selfBack = true; history.back(); }
       }, 0);
     }
+    syncUrl();
+  }
+
+  // Адрес в строке браузера следует за открытым товаром или категорией: ссылкой можно поделиться, страница откроется та же.
+  var PAGE = document.getElementById('page') && JSON.parse(document.getElementById('page').textContent);
+  var homeTitle = PAGE ? CFG.shopName + (CFG.tagline ? ': ' + CFG.tagline : '') : document.title, openPid = '';
+  function pageUrl(name) {
+    var o = name.indexOf('col:') === 0 ? collection(name.slice(4)) : name.indexOf('sec:') === 0 ? sectionOf(name.slice(4)) : state.data.categories.filter(function (c) { return c.name === name; })[0];
+    return (o && o.url) || '';
+  }
+  function syncUrl() {
+    if (!CFG.server || booting || (guardOn && layers() <= landed)) return; // во втором случае браузер сам вернётся на прежнюю запись
+    var url = '/', title = homeTitle;
+    for (var i = stack.length - 1; i >= 0; i--) {
+      var p = stack[i] === 'product' && product(openPid);
+      if (p) { url = p.url; title = p.name; break; }
+      if (stack[i] === 'category' && openCat) { url = pageUrl(openCat); title = pageTitle(openCat); break; }
+    }
+    if (url === location.pathname) return;
+    try { history.replaceState(history.state, '', url); } catch (e) {}
+    document.title = title === homeTitle ? title : title + ' | ' + CFG.shopName;
   }
   window.addEventListener('popstate', function () {
     if (selfBack) { selfBack = false; return; }
@@ -744,7 +775,7 @@
     var items = state.data.catalog.filter(function (p) { return whole ? groupOf(p.category) === g : p.category === name; });
     var sib = state.data.categories.filter(function (c) { return c.group === g && (catCount(c.name) || c.name === name); });
     var nav = sib.length > 1 ? '<nav class="subcats" aria-label="' + esc(g) + '">' + [{ name: 'sec:' + g, label: 'Все' }].concat(sib).map(function (c) {
-      return '<button class="chip' + (c.name === name ? ' is-active' : '') + '"' + (c.name === name ? ' aria-current="true"' : '') + ' data-action="switch-cat" data-cat="' + esc(c.name) + '">' + esc(c.label || c.name) + '</button>';
+      return link(pageUrl(c.name), 'class="chip' + (c.name === name ? ' is-active' : '') + '"' + (c.name === name ? ' aria-current="true"' : '') + ' data-action="switch-cat" data-cat="' + esc(c.name) + '"', esc(c.label || c.name));
     }).join('') + '</nav>' : '';
     if (!items.length) return nav + '<div class="empty">Товары появятся совсем скоро</div>';
     if (whole) return nav + listHTML(items, sib);
@@ -758,6 +789,7 @@
     openCat = name;
     centerSubcat();
     renderSide();
+    syncUrl();
   }
   // соседняя подкатегория без возврата на главную
   function switchCategory(name) {
@@ -766,12 +798,13 @@
     state.meat = ''; openCat = name;
     var old = sh.querySelector('.subcats'), x = old ? old.scrollLeft : 0;
     sh.setAttribute('aria-label', pageTitle(name));
-    sh.querySelector('.sheet__head h2').textContent = pageTitle(name);
+    sh.querySelector('.sheet__head h1').textContent = pageTitle(name);
     sh.querySelector('.sheet__body').innerHTML = categoryBody(name);
     sh.querySelector('.sheet__body').scrollTop = 0;
     if (sh.querySelector('.subcats')) sh.querySelector('.subcats').scrollLeft = x;
     centerSubcat(true);
     renderSide();
+    syncUrl();
   }
   function centerSubcat(smooth) {
     var box = document.querySelector('.subcats'), on = box && box.querySelector('.is-active');
@@ -794,11 +827,13 @@
     if (!p) return;
     var similar = state.data.catalog.filter(function (x) { return x.category === p.category && x.id !== p.id && x.available; }).slice(0, 10);
     var body = '<div class="hero-img">' + mediaHTML(p.image, p.emoji, catImage(p.category)) + '</div>' +
-      '<h2 class="ptitle">' + esc(p.name) + '</h2><p class="muted pmeta">' + metaText(p) + '</p>' +
+      '<h1 class="ptitle">' + esc(p.name) + '</h1><p class="muted pmeta">' + metaText(p) + '</p>' +
       (p.cut && p.available ? '<div class="pills" role="group" aria-label="Сколько положить" data-pills="' + esc(p.id) + '">' + pillsHTML(p) + '</div>' : '') +
       '<p class="pdesc">' + esc(p.description) + '</p>' + pieceNote(p) + shelfHTML('Ещё из этой категории', similar);
     var foot = '<div class="row"><span class="prices prices--big">' + priceHTML(p) + '</span><span data-sheet-qty="' + esc(p.id) + '">' + qtyControl(p) + '</span></div>';
+    openPid = id;
     openSheet('product', p.name, body, foot);
+    syncUrl();
   }
 
   // Что добавить к заказу: соседи товаров корзины по подборкам, без повторов
@@ -869,6 +904,10 @@
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-action]');
     if (!el) return;
+    if (el.tagName === 'A') {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; // «открыть в новой вкладке» оставляем браузеру
+      e.preventDefault();
+    }
     var a = el.dataset.action, id = el.dataset.id;
     switch (a) {
       case 'add': fly(el); setQty(id, 1); haptic('light'); break;
@@ -983,6 +1022,14 @@
   };
 
   // ---------- старт ----------
+  // Сервер прислал готовую страницу товара или категории: ставим на её место такую же, но с рабочими кнопками
+  function openPage() {
+    booting = true;
+    if (PAGE.type === 'category') openCategory(PAGE.name);
+    else if (product(PAGE.id)) { openCategory(PAGE.category); openProduct(PAGE.id); }
+    booting = false;
+    landed = stack.length;
+  }
   function start() {
     renderHeader(); renderTabbar(); measure();
     try { if (WA && WA.ready) WA.ready(); } catch (e) {}
@@ -997,7 +1044,8 @@
       Object.keys(state.cart).forEach(function (key) { if (!validKey(key)) delete state.cart[key]; });
       Object.keys(state.cart).forEach(function (key) { if (keyGrams(key) && state.cart[key]) setWeight(keyId(key), keyGrams(key)); });
       saveCart();
-      renderChips(); renderCatalog(); renderTabbar(); measure();
+      renderChips(); if (!PAGE) renderCatalog(); renderTabbar(); measure();
+      if (PAGE) openPage();
       var cat = $('#catalog'); cat.removeAttribute('aria-busy'); cat.classList.add('is-fresh'); setTimeout(function () { cat.classList.remove('is-fresh'); }, 400);
       if (window.App.onReady) window.App.onReady();
     }).catch(function () {

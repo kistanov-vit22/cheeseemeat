@@ -1,0 +1,12 @@
+{$SITE_ADDRESS} {
+	encode gzip
+	handle_path /media/* {
+		root * /data-files/media
+		header Cache-Control "public, max-age=2592000"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+	handle {
+		reverse_proxy web:8000
+	}
+}

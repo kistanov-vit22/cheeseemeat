@@ -1,0 +1,6 @@
+{% extends 'shop/base.html' %}
+{% block sheet %}<div class="sheet sheet--page is-in" data-sheet="category"><div class="sheet__head"><a class="sheet__x" href="/" aria-label="Назад в каталог">←</a><h1>{{ name }}</h1></div>
+<div class="sheet__body">{% include 'shop/_crumbs.html' %}
+{% if siblings %}<nav class="subcats" aria-label="Категории раздела">{% for c in siblings %}<a class="chip{% if c == current %} is-active{% endif %}" href="{{ c.get_absolute_url }}">{{ c.name }}</a>{% endfor %}</nav>{% endif %}
+{% if about %}<p class="col-lead">{{ about }}</p>{% endif %}
+<div class="grid">{% for p in products %}{% include 'shop/_card.html' %}{% empty %}<p>Товары появятся совсем скоро</p>{% endfor %}</div></div></div>{% endblock %}

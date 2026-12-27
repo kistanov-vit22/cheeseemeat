@@ -76,7 +76,7 @@
   var warmAt = 0;
   function warmUp() {
     var API = CFG.ORDER_URL || CFG.API_URL;
-    if (!API || Date.now() - warmAt < 180000) return;
+    if (!API || CFG.server || Date.now() - warmAt < 180000) return;
     warmAt = Date.now();
     fetch(API + '?action=warm', { cache: 'no-store' }).then(function (r) { return r.text(); }).catch(function () { warmAt = 0; });
   }
@@ -95,7 +95,8 @@
       pickupId: d.pickup.length ? d.pickup[0].id : '',
       day: firstDayWithSlots(), slot: '',
       name: name, phone: U.formatPhone(profile.phone || ''), address: profile.address || pl.address || '', flat: profile.flat || '', comment: '',
-      hasDelivery: hasDelivery, hasPickup: hasPickup, sending: false
+      hasDelivery: hasDelivery, hasPickup: hasPickup, sending: false,
+      key: rand(24) // по нему сервер узнаёт повторную отправку того же заказа
     };
     if (CFG.eveningOnly) co.slot = 'asap'; // сервер понимает только «asap» или часы, «вечером» дописываем в комментарий
     else if (co.day === 0 && slotsFor(0).some(function (x) { return x.ok; })) co.slot = 'asap'; // по умолчанию «как можно скорее»
@@ -321,6 +322,7 @@
   // ---------- отправка ----------
   // Вес нарезки дублируем в комментарий: так он дойдёт до магазина при любой версии скрипта приёма заказов.
   function orderComment() {
+    if (CFG.server) return co.comment.trim(); // свой сервер получает вес отдельным полем
     var cut = A.cartLines().filter(function (l) { return l.grams; });
     var text = [CFG.eveningOnly ? 'Доставка вечером.' : '', co.comment.trim()].filter(Boolean).join(' ');
     if (!cut.length) return text;
@@ -340,7 +342,7 @@
       mode: co.mode, zoneId: co.mode === 'delivery' ? co.zoneId : '', pickupId: co.mode === 'pickup' ? co.pickupId : '',
       date: ymd(dayDate(co.day)), slot: co.slot,
       name: co.name.trim(), phone: co.phone.trim(), address: co.mode === 'delivery' ? fullAddress() : '',
-      comment: orderComment(),
+      comment: orderComment(), key: co.key,
       initData: (WA && WA.initData) || ''
     };
   }
@@ -352,7 +354,7 @@
   function localOrder(id, token, serverOrder) {
     var c = calc(), z = zone(), p = point();
     var cut = !!A.approx(); // с нарезкой верим своему расчёту: старый скрипт считает цену за кг за штуку
-    if (cut) serverOrder = null;
+    if (cut && !CFG.server) serverOrder = null;
     return {
       approx: cut,
       id: id, token: token, createdAt: Date.now(), mode: co.mode, status: 'Новый',

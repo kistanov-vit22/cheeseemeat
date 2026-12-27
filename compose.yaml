@@ -1,0 +1,59 @@
+# Запуск: docker compose up -d --build
+# Сайт: http://localhost:8080, админка: http://localhost:8080/admin/
+name: syry-kolbasy
+
+x-app: &app
+  build: { context: ., dockerfile: server/Dockerfile }
+  image: syry-kolbasy
+  restart: unless-stopped
+  env_file: [{ path: .env, required: false }]
+  volumes: ["files:/data"]
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -h 127.0.0.1"]
+      interval: 3s
+      retries: 20
+
+  web:
+    <<: *app
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/robots.txt', headers={'Host': 'localhost'}))"]
+      interval: 5s
+      start_period: 90s
+      retries: 10
+
+  # Отправляет уведомления о заказах, повторяет при сбоях
+  worker:
+    <<: *app
+    command: ["python", "manage.py", "notify_worker"]
+    depends_on: { web: { condition: service_healthy } }
+
+  # Отдаёт фото и включает https, когда у сайта появится домен
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-127.0.0.1:8080}:80"
+      - "${HTTPS_PORT:-127.0.0.1:8443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - files:/data-files:ro
+      - caddy:/data
+    depends_on: [web]
+
+volumes:
+  db:
+  files:
+  caddy:

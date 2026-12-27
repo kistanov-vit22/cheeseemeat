@@ -1,0 +1,9 @@
+{% extends 'shop/base.html' %}
+{% block sheet %}<div class="overlay is-in" data-sheet="product"></div>
+<div class="sheet is-in" data-sheet="product"><div class="sheet__head"><h2></h2><a class="sheet__x" href="{{ product.category.get_absolute_url }}" aria-label="В категорию">×</a></div>
+<div class="sheet__body"><div class="hero-img">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% endif %}</div>
+<h1 class="ptitle">{{ product.name }}</h1><p class="muted pmeta">{{ product.meta_text }}</p>
+{% include 'shop/_crumbs.html' %}
+<p class="pdesc">{{ product.description }}</p>{% if not product.is_available %}<p class="muted">Нет в наличии</p>{% endif %}
+{% if similar %}<section class="shelf"><div class="shelf__head"><h2>Ещё из этой категории</h2></div><div class="shelf__row">{% for p in similar %}{% include 'shop/_card.html' %}{% endfor %}</div></section>{% endif %}</div>
+<div class="sheet__foot"><div class="row"><span class="prices prices--big"><span class="price">{{ product.price_text }}</span></span></div></div></div>{% endblock %}

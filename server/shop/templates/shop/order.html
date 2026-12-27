@@ -1,0 +1,21 @@
+{% load static shop %}<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Заказ №{{ order.number }}</title>
+<link rel="icon" href="{% static 'icon-192.png' %}">
+<link rel="stylesheet" href="{% static 'shop/order.css' %}">
+</head><body><main>
+<a class="brand" href="/">{{ shop.shop_name }}</a>
+<h1>Заказ №{{ order.number }}</h1>
+<p class="muted">{{ order.get_status_display }} · {{ order.date|date:"j E" }}, {{ order.slot }}</p>
+{% for i in order.items.all %}
+<div class="box{% if i.is_missing %} off{% endif %}">
+{% if i.product.image %}<img src="{{ i.product.image.url }}" alt="">{% endif %}
+<div><b>{{ i.name }}</b><br><span class="muted">{% if i.is_missing %}Нет в наличии{% elif i.per_kg %}{% if i.picked_grams is not None %}{{ i.picked_grams }} г · {% endif %}{{ i.price|rub }} за кг{% else %}{{ i.qty }} шт · {{ i.price|rub }}{% endif %}</span></div>
+<strong>{% if i.needs_weighing %}≈ {% endif %}{{ i.sum|rub }}</strong></div>
+{% endfor %}
+{% if order.mode == 'delivery' %}<div class="box"><div>Доставка</div><strong>{% if order.delivery %}{{ order.delivery|rub }}{% else %}бесплатно{% endif %}</strong></div>{% endif %}
+<div class="box total"><div>Итого</div><strong>{% if not order.is_exact %}≈ {% endif %}{{ order.total|rub }}</strong></div>
+{% if not order.is_exact %}<p class="muted">Сумма примерная: точную посчитаем, когда взвесим товары.</p>{% endif %}
+</main></body></html>

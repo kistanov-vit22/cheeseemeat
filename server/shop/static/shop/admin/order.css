@@ -1,0 +1,9 @@
+.order-total { font-size: 20px; }
+#result_list .order-total { font-size: inherit; }
+.field-picked_grams input { width: 90px; font-size: 16px; }
+.field-name input { width: 230px; }
+.field-qty input, .field-price input { width: 65px; }
+.inline-group .tabular td.original p { display: none; }
+.inline-group .tabular tr.has_original td { padding-top: 8px; }
+.line-sum { white-space: nowrap; }
+tr.is-missing .field-name input { text-decoration: line-through; opacity: .6; }

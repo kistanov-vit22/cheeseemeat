@@ -1,0 +1,80 @@
+{% load static %}<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<style>html,body{background:#fff}</style>
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+{% if not indexing %}<meta name="robots" content="noindex">
+{% endif %}<link rel="canonical" href="{{ canonical }}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="{{ shop.shop_name }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:image" content="{{ og_image }}">
+{% for block in ld %}{{ block }}
+{% endfor %}<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="{% url 'manifest' %}">
+<link rel="icon" href="{% static 'icon-192.png' %}">
+<link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ shop.shop_name }}">
+<link rel="stylesheet" href="{% static 'styles.css' %}">
+<link rel="stylesheet" href="{% static 'tiles.css' %}">
+<link rel="stylesheet" href="{% static 'polish.css' %}">
+<link rel="stylesheet" href="{% static 'nav.css' %}">
+<link rel="stylesheet" href="{% static 'fresh.css' %}">
+<link rel="preload" href="{% static 'fonts/onest-cyr.woff2' %}" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<div id="topbar" aria-hidden="true"></div>
+<header class="top" id="top">
+<div class="top__in">
+<div class="top__row">
+<a class="brand" href="/" data-action="home" aria-label="{{ shop.shop_name }}, на главную"><b id="shopName">{{ shop.shop_name }}</b><small id="tagline">{{ shop.tagline }}</small></a>
+<button class="round-btn" data-action="open-menu" aria-label="Меню" id="menuBtn"></button>
+</div>
+<form class="search" id="searchForm" role="search" action="#">
+<span class="search__ic" id="searchIcon"></span>
+<input id="search" type="search" enterkeyhint="search" placeholder="Найти сыр или колбасу" aria-label="Поиск по каталогу" autocomplete="off">
+<button type="button" class="search__x" data-action="clear-search" id="searchClear" aria-label="Очистить поиск" hidden></button>
+</form>
+</div>
+</header>
+
+<nav id="side" class="side" aria-label="Разделы каталога"></nav>
+<div id="app">
+{% block h1 %}{% endblock %}<div id="place" class="place-wrap"><span class="sk sk-place"></span></div>
+<nav id="circles" class="circles" aria-label="Подборки"><span class="sk sk-circle"></span><span class="sk sk-circle"></span><span class="sk sk-circle"></span><span class="sk sk-circle"></span><span class="sk sk-circle"></span></nav>
+<section class="panel"><div id="banners" class="banners"><span class="sk sk-banner"></span></div></section>
+<div id="shelves"></div>
+
+<h2 class="cat-title" id="catTitle">Каталог</h2>
+
+<div class="cats-wrap" id="catsWrap">
+<nav id="cats" class="cats" aria-label="Разделы"><div class="sk-chips" aria-hidden="true"><span class="sk sk-chip"></span><span class="sk sk-chip"></span><span class="sk sk-chip"></span><span class="sk sk-chip"></span></div></nav>
+<button class="cats-arrow cats-arrow--l" id="catsPrev" data-action="cats-prev" aria-label="Предыдущие разделы" tabindex="-1"></button>
+<button class="cats-arrow cats-arrow--r" id="catsNext" data-action="cats-next" aria-label="Ещё разделы" tabindex="-1"></button>
+</div>
+
+<main id="catalog" class="catalog">{% block catalog %}{% endblock %}</main>
+<div id="loading" class="empty" hidden></div>
+</div>
+
+<nav id="tabbar" class="tabbar" aria-label="Навигация"></nav>
+<div id="sheets">{% block sheet %}{% endblock %}</div>
+<div id="toast" class="toast" role="status"></div>
+
+{% if js_page %}{{ js_page|json_script:"page" }}
+{% endif %}<script src="{% url 'data' %}"></script>
+<script src="{% static 'utils.js' %}"></script>
+<script src="{% static 'app.js' %}"></script>
+<script src="{% static 'checkout.js' %}"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });</script>
+</body>
+</html>
